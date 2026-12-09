@@ -36,6 +36,11 @@ p{margin:0}
 .card .tag{font-size:13px;font-weight:700;color:var(--warn);text-transform:uppercase;letter-spacing:.06em}
 .card .quote{font-style:italic;color:var(--muted)}
 .btn{font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:.06em;text-transform:uppercase;border:0;border-radius:6px;padding:16px;background:var(--accent);color:var(--accent-ink);cursor:pointer;width:100%;min-height:56px}
+.btn{transition:transform .06s,box-shadow .06s;box-shadow:0 4px 0 rgba(0,0,0,.45)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
+.btn:disabled{box-shadow:none}
+.btn.alt{box-shadow:none}
+.btn.alt:active{transform:scale(.98)}
 .btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
 .btn.small{font-size:15px;padding:10px 14px;min-height:44px;width:auto}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
@@ -262,8 +267,10 @@ html[data-net="conv"] .dial{pointer-events:none}
       <div class="seg" id="segJog" role="group" aria-label="Número de jogadores"></div>
       <table class="t" id="tabConv"></table>
     </div>
-    <div class="card"><h3>Ações</h3><table class="t" id="tabAcoes"></table></div>
+    <div class="card"><h3>Ações</h3><div class="defs" id="tabAcoes"></div></div>
     <div class="card"><h3>Regras de ação</h3><div class="defs" id="tabRegras"></div></div>
+    <div class="card"><h3>Zumbis</h3><div class="defs" id="tabZumbis"></div></div>
+    <div class="card"><h3>Abominações</h3><div class="defs" id="tabAbom"></div></div>
     <div class="card"><h3>Criaturas</h3><div class="defs" id="tabBichos"></div></div>
   </section>
 
@@ -524,15 +531,51 @@ $("mais").onclick=()=>mudar(1);
 $("encerrar").onclick=()=>{ativo=null;store.set("zb_ativo",null);desenharAtivo()};
 /* ---------- tabelas de consulta ---------- */
 const CONV=[[1,1,1,1,1,1],[1,1,1,2,2,2],[1,1,2,2,3,3],[1,2,2,3,4,4],[1,2,3,4,5,5],[1,2,3,4,5,6],[2,3,4,5,6,7],[2,3,4,6,7,8],[2,3,5,6,8,9],[2,4,5,7,9,10]];
-const ACOES=[["Atirar","ATIRAR"],["Abrir porta","INTERAGIR"],["Mover","MOVIMENTAR"],["Botar para quebrar","PASSIVA"],["Forçar","PASSIVA"],["Procurar","INTERAGIR"],["Ataque concentrado","ATIRAR"],["Patrulhar","INTERAGIR"],["Procurar rápido","INTERAGIR"]];
+const ACOES=[
+["Mover","MOVIMENTAR","Vai para uma zona adjacente. Gasta 1 ação extra por zumbi na zona de onde sai. Entrar numa zona com zumbis encerra o movimento. Sair de uma zona com Sleeper: role 1d6, em 1 eles acordam (Furtivo ignora)."],
+["Procurar","INTERAGIR","Só dentro de prédio e em zona sem zumbis. Compre a carta do topo do baralho de equipamento: guarde (reorganizando de graça) ou descarte. Só 1 procura por turno, mesmo se for ação grátis. Acorda Sleepers da zona. Carta AAAHH: entra 1 andarilho na zona."],
+["Procurar rápido","INTERAGIR","Regra da casa: puxe duas cartas numa ação de procura. Jogue 1d6: em 1, adicione um andarilho."],
+["Reorganizar / Trocar","INTERAGIR","Arrume seu inventário como quiser. Pode trocar qualquer número de cartas e fichas de objetivo pessoal com 1 outro sobrevivente na mesma zona (a troca não precisa ser justa); ele reorganiza de graça."],
+["Atirar (à distância)","ATIRAR","Usa arma de distância na mão contra 1 zona dentro do alcance e da linha de visão. Role os dados da arma mais os dados de munição: cada dado com precisão ou mais é um acerto; símbolo de sem munição vira a carta (precisa de carregador). Atira em zona, não em alvo: vale a ordem de prioridade e há fogo amigo."],
+["Atacar (corpo a corpo)","ATIRAR","Usa arma corpo a corpo na mão contra zumbis da sua zona. Acertos são divididos como você quiser entre os alvos possíveis. Não há fogo amigo nem prioridade de alvo."],
+["Ataque concentrado","ATIRAR","Em vez de espalhar, declare 1 alvo antes de rolar (em tiro, segue a prioridade; fogo amigo vale). Dano = dano da arma × número de acertos. Só o alvo escolhido é atingido e o dano que sobrar se perde. É um jeito de matar zumbi que a arma normal não mata, e uma das poucas formas de matar abominação."],
+["Explosivos","ATIRAR","Galão, TNT, granada e armadilha explosiva sempre acertam, sem rolar dado. Se um explosivo causa dano numa zona com outro explosivo, os danos se somam em todos ali. Abominações só morrem por ataque concentrado ou explosivos."],
+["Eliminar Sleepers","INTERAGIR","Gaste 2 ações com arma corpo a corpo para remover 1 ficha de Sleeper na sua zona, sem rolar dado. Ganha PA igual ao número de andarilhos da ficha. Se a arma faz barulho, o barulho vai para a zona e acorda os Sleepers vizinhos."],
+["Abrir porta","INTERAGIR","Abre uma porta fechada ao lado ou na sua zona. Ao abrir, saca a carta de porta."],
+["Pegar / ativar objetivo","INTERAGIR","Pega ou ativa uma ficha de objetivo na sua zona. Efeito e PA vêm da missão. Também acorda Sleepers, como uma procura."],
+["Fazer barulho","INTERAGIR","Coloque a ficha de Barulho na sua zona para atrair zumbis. Acorda Sleepers na zona e nas vizinhas."],
+["Não fazer nada","PASSIVA","Encerra o turno do sobrevivente na hora. As ações que sobrarem são perdidas."],
+["Botar para quebrar","PASSIVA","Regra da casa. Confira no seu livro de regras para completar este texto."],
+["Forçar","PASSIVA","Levar dano em vez de quebrar a arma: pegue uma carta de ferida virada para baixo. Quando levar um dano natural, puxe uma carta e vire esta carta para baixo."],
+["Patrulhar","INTERAGIR","Coloque o token de iluminar na direção que você escolher. O primeiro zumbi que entrar nessa área leva dano."],
+["Entrar / sair do caminhão","MOVIMENTAR","Só com o Taco Truck na zona. Para entrar, sem zumbis na zona. Vagas: 1 motorista, 1 artilheiro e até 2 passageiros. Sair não tem restrição."],
+["Trocar de lugar no caminhão","MOVIMENTAR","Vira motorista, artilheiro ou passageiro. Não é movimento e pode ser feito com zumbis na zona."],
+["Dirigir o caminhão","MOVIMENTAR","Só o motorista dirige, e não entra em prédio. Vai para 1 zona adjacente sem gastar ação extra nem parar por zumbis, e faz um ataque de caminhão se a zona tiver zumbis. O motorista ganha o PA das mortes."],
+["Atirar com a metralhadora do caminhão","ATIRAR","Só o artilheiro. Ataque à distância com a metralhadora fixa do caminhão. Habilidades dos sobreviventes não valem no caminhão."]
+];
 const REGRAS=[
 ["Forçar","Levar dano em vez de quebrar a arma: pegue uma carta de ferida virada para baixo. Quando levar um dano natural, puxe uma carta e vire esta carta para baixo."],
 ["Patrulha","Coloque o token de iluminar na direção que você escolher. O primeiro zumbi que entrar nessa área leva dano."],
 ["Procurar rápido","Puxe duas cartas em uma ação de procura. Jogue 1d6: em 1, adicione um zumbi andarilho."]];
+const ZUMBIS=[
+["Andarilho","1 ação. 1 ferida. Morre com dano 1. 1 PA. Lento e só perigoso em grupo."],
+["Alpha","2 ações. 1 ferida. Precisa de dano 2. 2 PA. Rápido e furioso, ataca duas vezes ou ataca e se move."],
+["Abominação","Não morre com ataque comum de dano 2: só por ataque concentrado ou explosivos. Quando morre, sai do jogo. Cada abominação só entra uma vez por missão."]];
+const ABOM=[
+["Valentine","3 ações. 1 ferida por ataque. Morre com dano 4. 5 PA para todos os sobreviventes. O tigre zumbi."],
+["Rainha","1 ação. 2 feridas. Morre com dano 5. 5 PA para todos. Quando morre, se a ficha de spawn do Zeus ainda estiver no tabuleiro, ela vira o Zeus."],
+["Zeus","1 ação. 2 feridas. Morre com dano 6. 5 PA para todos. Só 1 versão de Zeus por missão e qualquer carta que fale de Zeus vale para ela."],
+["Zeus de capacete","1 ação. 2 feridas. Não sofre dano. Se for atingido por explosivo, troque pela carta do Zeus normal e deixe a miniatura. 5 PA para todos."],
+["Zeus montado","2 ações. 2 feridas. Morre com dano 6. 5 PA para todos."]];
 const BICHOS=[
 ["Cão zumbi","3 ações por turno, podendo atacar repetidamente."],
 ["Corvos","Voam até 3 zonas e ignoram obstáculos."],
-["Tóxicos","Causam 1 ferida em quem os elimina na mesma zona."]];
+["Ratos","Rascunho: aparecem em bando perto de esgoto. Chegam numa zona junto com a carta de entrada e se espalham. Um ataque corpo a corpo elimina um por acerto, sem precisar de dano especial. Confirme os números."],
+["Tóxicos","Causam 1 ferida em quem os elimina na mesma zona."],
+["Berzerks","Rascunho: perto de lugar violento. Ficam furiosos, com 2 ações como o Alpha, mas morrem com dano 1. Confirme."],
+["Esfoladores","Rascunho: perto de um Ponto Zero. Corpos já baleados e resistentes: troque andarilhos e corredores por eles (evento Tiro ao alvo). Confirme a resistência."],
+["Carnissal","Rascunho: especial. Confirme as regras."],
+["Mutante","Rascunho: comum. Confirme as regras."]];
 let nJog=+store.get("zb_njog",4)||4;
 function desenharTabelas(){
   $("segJog").innerHTML=[1,2,3,4,5,6].map(n=>`<button data-n="${n}" aria-pressed="${n===nJog}">${n}</button>`).join("");
@@ -541,9 +584,9 @@ function desenharTabelas(){
 }
 $("segJog").onclick=e=>{const b=e.target.closest("button");if(!b)return;nJog=+b.dataset.n;store.set("zb_njog",nJog);desenharTabelas()};
 desenharTabelas();
-$("tabAcoes").innerHTML=ACOES.map(a=>`<tr><td>${esc(a[0])}</td><td style="text-align:right"><span class="tag t-${a[1]}">${a[1]}</span></td></tr>`).join("");
+$("tabAcoes").innerHTML=ACOES.map(a=>`<div><h4>${esc(a[0])}<span class="tag t-${a[1]}">${esc(a[1])}</span></h4><p>${esc(a[2])}</p></div>`).join("");
 const defs=l=>l.map(r=>`<div><h4>${esc(r[0])}</h4><p>${esc(r[1])}</p></div>`).join("");
-$("tabRegras").innerHTML=defs(REGRAS);$("tabBichos").innerHTML=defs(BICHOS);
+$("tabRegras").innerHTML=defs(REGRAS);$("tabBichos").innerHTML=defs(BICHOS);$("tabZumbis").innerHTML=defs(ZUMBIS);$("tabAbom").innerHTML=defs(ABOM);
 /* ---------- popup do evento ativo ---------- */
 function fechaAM(){$("ativoModal").hidden=true}
 function abreAM(){
