@@ -20,10 +20,6 @@
   --bg:#0a1226; --card:#111c38; --ink:#e8eefc; --muted:#8c9dc4; --line:#26365c;
   --accent:#f0c53a; --accent-t:#f0c53a; --accent-ink:#161204; --danger:#ff7a63; --warn:#f0c53a; color-scheme:dark;
 }
-:root[data-tempo="dia"]{
-  --bg:#b8922e; --card:#ebdfb2; --ink:#17140c; --muted:#5a5238; --line:#17140c;
-  --accent:#c99a22; --accent-ink:#17140c; --accent-t:#9c2417; --danger:#b3261e; --ok:#2f5a20; --warn:#8a4b00; color-scheme:light;
-}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45;padding:0 16px 96px}
@@ -90,29 +86,6 @@ table.t td.o{font-family:var(--display);font-size:20px;color:var(--muted);width:
 .top .pill{background:#14120e;color:#f0ead6;border-color:#f0ead6}
 .top .pill.on{background:#f2c230;color:#14120e;border-color:#f2c230}
 /* tema de dia: sol forte, preto e vermelho sangue */
-:root[data-tempo="dia"]{--bg:#b8922e;--card:#ebdfb2;--accent-t:#a8201a;--danger:#c1281d}
-:root[data-tempo="dia"] body{background:repeating-linear-gradient(135deg,#b8922e 0 34px,#ae8a28 34px 68px) fixed,var(--bg)}
-:root[data-tempo="dia"] .card,:root[data-tempo="dia"] .modal .box{border:3px solid #14120e;box-shadow:5px 5px 0 #14120e}
-:root[data-tempo="dia"] .btn{border:3px solid #14120e;box-shadow:4px 4px 0 #14120e;background:#c1281d;color:#fff}
-:root[data-tempo="dia"] .btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #14120e}
-:root[data-tempo="dia"] .btn.alt{background:#14120e;color:#e0b43a}
-:root[data-tempo="dia"] .btn.danger{background:#14120e;color:#ff6a55}
-:root[data-tempo="dia"] .btn:disabled{background:#d9cfa0;color:#6b6340;box-shadow:none}
-:root[data-tempo="dia"] .card.fase.zumbis::before{background:repeating-linear-gradient(135deg,#c1281d 0 12px,#14120e 12px 24px)}
-:root[data-tempo="dia"] .card.fase.zumbis{border-left-color:#c1281d}
-:root[data-tempo="dia"] .card{border-left-width:10px}
-:root[data-tempo="dia"] h3{color:#14120e}
-:root[data-tempo="dia"] .rod{color:#5a5238}
-:root[data-tempo="dia"] .tag{color:#a8201a}
-:root[data-tempo="dia"] .note{color:#4a432c}
-:root[data-tempo="dia"] nav{background:#14120e;border-top:4px solid #14120e}
-:root[data-tempo="dia"] nav button{color:#d8cfa8}
-:root[data-tempo="dia"] nav button[aria-selected="true"]{background:#c99a22;color:#14120e;border-top-color:#c99a22}
-:root[data-tempo="dia"] .seg button{border:3px solid #14120e;background:#ebdfb2}
-:root[data-tempo="dia"] .seg button[aria-pressed="true"]{background:#c1281d;color:#fff;border-color:#14120e}
-:root[data-tempo="dia"] .list li{border-color:#14120e;background:#ebdfb2}
-:root[data-tempo="dia"] .dial .w path{stroke:rgba(0,0,0,.6)}
-:root[data-tempo="dia"] .noteb{color:#14120e}
 [hidden]{display:none!important}
 body{transition:background .6s,color .6s}
 .stripe{height:10px;border-radius:2px;background:repeating-linear-gradient(135deg,var(--accent) 0 12px,#14120e 12px 24px)}
@@ -135,7 +108,7 @@ nav button{font-size:12px;letter-spacing:.02em;padding:16px 1px}
 .dial svg{width:100%;max-width:300px;display:block;margin:0 auto}
 .dial .w{cursor:pointer;outline:none}
 .dial .w path{stroke:rgba(0,0,0,.35);stroke-width:1}
-.dial .w.d path{fill:#c99a22}
+.dial .w.d path{fill:#e3b92b}
 .dial .w.n path{fill:#1f4b8f}
 .dial .w text{font-family:var(--display);font-weight:700;font-size:15px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .dial .w.d text{fill:#a42f0b}
