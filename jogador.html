@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jogador · Cartas de Porta e Evento</title>
+<meta name="claude:search" content="Aplicativo de celular para uma partida de Zombicide customizado: controla rodada e fases (sobreviventes e zumbis), relógio de dia e noite com regras noturnas, abertura de porta com d20, baralho de objetivos com eventos, zumbis especiais, busca com deck neutro e evento ativo. Visual de mesa de jogo, em português.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: uma tela de celular, abas no rodapé, carta grande no centro, botão de sortear embaixo da carta */
+:root{
+  --bg:#14120e; --card:#201d15; --ink:#f0ead6; --muted:#a8a088; --line:#3b3626;
+  --accent:#e3b92b; --accent-t:#e3b92b; --accent-ink:#17130a; --danger:#e0553f; --ok:#8cc26e; --warn:#e3b92b;
+  --display:"Oswald","Arial Narrow",Impact,sans-serif; --body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+:root[data-tempo="noite"]{
+  --bg:#0a1226; --card:#111c38; --ink:#e8eefc; --muted:#8c9dc4; --line:#26365c;
+  --accent:#f0c53a; --accent-t:#f0c53a; --accent-ink:#161204; --danger:#ff7a63; --warn:#f0c53a; color-scheme:dark;
+}
+:root[data-tempo="dia"]{
+  --bg:#f6edcf; --card:#fffcf0; --ink:#17140c; --muted:#5a5238; --line:#17140c;
+  --accent:#f2c230; --accent-ink:#17140c; --accent-t:#9c2417; --danger:#b3261e; --ok:#2f5a20; --warn:#8a4b00; color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45;padding:0 16px 96px}
+main{max-width:520px;margin:0 auto;padding-top:20px;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:.04em;text-transform:uppercase;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-weight:500;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
+p{margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pill{font-family:inherit;cursor:pointer;background:none;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:6px;padding:18px 16px;min-height:220px;display:flex;flex-direction:column;gap:10px}
+.num{font-family:var(--display);font-weight:700;font-size:56px;line-height:1;color:var(--accent-t);font-variant-numeric:tabular-nums}
+.card h3{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:.03em;text-transform:uppercase;margin:0;text-wrap:balance}
+.card .tag{font-size:13px;font-weight:700;color:var(--warn);text-transform:uppercase;letter-spacing:.06em}
+.card .quote{font-style:italic;color:var(--muted)}
+.btn{font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:.06em;text-transform:uppercase;border:0;border-radius:6px;padding:16px;background:var(--accent);color:var(--accent-ink);cursor:pointer;width:100%;min-height:56px}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.small{font-size:15px;padding:10px 14px;min-height:44px;width:auto}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 140px}
+label.check{display:flex;gap:10px;align-items:center;font-size:16px;min-height:44px}
+label.check input{width:22px;height:22px;accent-color:var(--accent)}
+.list{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.list li{display:flex;gap:10px;align-items:baseline;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:15px;cursor:pointer;text-align:left;width:100%;font-family:inherit;color:var(--ink)}
+.list li b{font-family:var(--display);min-width:26px;color:var(--accent-t);font-variant-numeric:tabular-nums}
+.list li span.t{color:var(--muted);font-size:13px;margin-left:auto;text-align:right}
+.list li.sel{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:0 8px;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--muted);font-family:var(--display);font-weight:500;letter-spacing:.06em;text-transform:uppercase;font-size:15px;padding:16px 4px;min-height:56px;cursor:pointer;border-top:3px solid transparent}
+nav button[aria-selected="true"]{color:var(--accent-t);border-top-color:var(--accent)}
+.panel[hidden]{display:none}
+.panel{display:flex;flex-direction:column;gap:16px}
+.counter{display:flex;align-items:center;gap:14px}
+.counter .n{font-family:var(--display);font-weight:700;font-size:44px;min-width:60px;text-align:center;font-variant-numeric:tabular-nums}
+input[type=text],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px}
+.note{font-size:14px;color:var(--muted)}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:18px}
+.modal .box{background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:12px;padding:20px;width:100%;max-width:440px;max-height:85vh;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.modal h3{margin:0;font-family:var(--display);text-transform:uppercase;font-size:26px}
+.modal .restam{font-family:var(--display);font-size:20px;color:var(--warn)}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:var(--display);font-size:20px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+table.t{width:100%;border-collapse:collapse;font-size:17px}
+table.t th{font-family:var(--display);text-transform:uppercase;letter-spacing:.05em;font-weight:500;font-size:13px;color:var(--muted);text-align:left;padding:6px 8px}
+table.t td{padding:9px 8px;border-top:1px solid var(--line)}
+table.t td.n{font-family:var(--display);font-size:24px;font-weight:700;color:var(--accent-t);text-align:center;width:30%}
+table.t td.o{font-family:var(--display);font-size:20px;color:var(--muted);width:30%}
+.tag.t-ATIRAR{color:var(--danger)}
+#inicioSetup .card{min-height:0}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.checks label,.check{display:flex;gap:10px;align-items:center;min-height:44px}
+.checks input,.check input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+.defs{display:flex;flex-direction:column;gap:12px}
+.defs h4{margin:0;font-family:var(--display);text-transform:uppercase;font-size:20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.defs p{margin:2px 0 0}
+/* fita de perigo nos cartões, em todos os temas */
+.card,.modal .box{position:relative;overflow:hidden;padding-top:30px}
+.card::before,.modal .box::before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:repeating-linear-gradient(135deg,var(--accent) 0 12px,#14120e 12px 24px)}
+.stripe{height:20px;border:3px solid #14120e;border-radius:4px;box-sizing:border-box}
+.top{background:#14120e;border:2px solid #4a4330;border-radius:6px;padding:10px 14px;margin-bottom:10px}
+.top h1{color:#f2c230}
+.top .pill{background:#14120e;color:#f0ead6;border-color:#f0ead6}
+.top .pill.on{background:#f2c230;color:#14120e;border-color:#f2c230}
+/* tema de dia: sol forte, preto e vermelho sangue */
+:root[data-tempo="dia"]{--bg:#f0c63c;--card:#fff9e0;--accent-t:#a8201a;--danger:#c1281d}
+:root[data-tempo="dia"] body{background:repeating-linear-gradient(135deg,#f0c63c 0 34px,#ecbf30 34px 68px) fixed,var(--bg)}
+:root[data-tempo="dia"] .card,:root[data-tempo="dia"] .modal .box{border:3px solid #14120e;box-shadow:5px 5px 0 #14120e}
+:root[data-tempo="dia"] .btn{border:3px solid #14120e;box-shadow:4px 4px 0 #14120e;background:#c1281d;color:#fff}
+:root[data-tempo="dia"] .btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #14120e}
+:root[data-tempo="dia"] .btn.alt{background:#14120e;color:#f2c230}
+:root[data-tempo="dia"] .btn.danger{background:#14120e;color:#ff6a55}
+:root[data-tempo="dia"] .btn:disabled{background:#d9cfa0;color:#6b6340;box-shadow:none}
+:root[data-tempo="dia"] .card.fase.zumbis::before{background:repeating-linear-gradient(135deg,#c1281d 0 12px,#14120e 12px 24px)}
+:root[data-tempo="dia"] .card.fase.zumbis{border-left-color:#c1281d}
+:root[data-tempo="dia"] .card{border-left-width:10px}
+:root[data-tempo="dia"] h3{color:#14120e}
+:root[data-tempo="dia"] .rod{color:#5a5238}
+:root[data-tempo="dia"] .tag{color:#a8201a}
+:root[data-tempo="dia"] .note{color:#4a432c}
+:root[data-tempo="dia"] nav{background:#14120e;border-top:4px solid #14120e}
+:root[data-tempo="dia"] nav button{color:#d8cfa8}
+:root[data-tempo="dia"] nav button[aria-selected="true"]{background:#f2c230;color:#14120e;border-top-color:#f2c230}
+:root[data-tempo="dia"] .seg button{border:3px solid #14120e;background:#fff9e0}
+:root[data-tempo="dia"] .seg button[aria-pressed="true"]{background:#c1281d;color:#fff;border-color:#14120e}
+:root[data-tempo="dia"] .list li{border-color:#14120e;background:#fff9e0}
+:root[data-tempo="dia"] .dial .w path{stroke:rgba(0,0,0,.6)}
+:root[data-tempo="dia"] .noteb{color:#14120e}
+[hidden]{display:none!important}
+body{transition:background .6s,color .6s}
+.stripe{height:10px;border-radius:2px;background:repeating-linear-gradient(135deg,var(--accent) 0 12px,#14120e 12px 24px)}
+nav button{font-size:12px;letter-spacing:.02em;padding:16px 1px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.danger{background:var(--danger);color:#fff}
+.card.fase{min-height:0}
+.card.fase.zumbis{border-left-color:var(--danger)}
+.card.fase.zumbis h3{color:var(--danger)}
+.rod{display:flex;align-items:baseline;gap:10px;font-family:var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.rod .num{font-size:44px}
+.aviso{font-weight:700;color:var(--warn);min-height:1.4em}
+#okFase{flex:3 1 200px}
+.card.noite{border-left-color:#5b8def;min-height:0}
+.regras{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.regras li{display:flex;gap:14px;align-items:center}
+.regras svg{width:34px;height:34px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--warn)}
+.regras b{display:block;font-size:14px;color:var(--muted);font-weight:600}
+.regras span{font-family:var(--display);font-weight:700;font-size:28px;text-transform:uppercase;line-height:1.1}
+.dial svg{width:100%;max-width:300px;display:block;margin:0 auto}
+.dial .w{cursor:pointer;outline:none}
+.dial .w path{stroke:rgba(0,0,0,.35);stroke-width:1}
+.dial .w.d path{fill:#e3b92b}
+.dial .w.n path{fill:#1f4b8f}
+.dial .w text{font-family:var(--display);font-weight:700;font-size:15px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.dial .w.d text{fill:#a42f0b}
+.dial .w.n text{fill:#fff}
+.dial .w.cur path{stroke:#fff;stroke-width:4;filter:brightness(1.18)}
+.dial .w:focus-visible path{stroke:#fff;stroke-width:4}
+.dial .mao{transform-origin:160px 160px;transition:transform .6s ease}
+.hora{font-family:var(--display);font-weight:700;font-size:30px;text-align:center;letter-spacing:.04em}
+.no-conv{display:none!important}
+html:not([data-net="host"]) .so-host{display:none!important}
+html:not([data-net="conv"]) .so-conv{display:none!important}
+html[data-net="conv"] .no-conv{display:none!important}
+html[data-net="conv"] .dial{pointer-events:none}
+.codigo{font-family:var(--display);font-weight:700;font-size:46px;letter-spacing:.2em;text-align:center;margin:4px 0}
+.jogs{list-style:none;padding:0;margin:8px 0;display:flex;flex-wrap:wrap;gap:6px}
+.jogs li{padding:5px 12px;border:1px solid var(--line);border-radius:999px;font-size:14px}
+.sala-gap{margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><h1 id="titulo">Partida</h1><button class="pill" id="ativoPill" aria-haspopup="dialog">sem evento ativo</button></div>
+  <div class="stripe" aria-hidden="true"></div>
+
+  <!-- INICIO -->
+  <section class="panel" id="p-inicio" role="tabpanel">
+    <div class="card" id="grupoCard">
+      <h3>Entrar na partida</h3>
+      <p class="note">Digite o código que o mestre passou e o seu nome. Você acompanha a partida aqui.</p>
+      <input type="text" id="grupoCod" placeholder="Código da sala" maxlength="5" autocapitalize="characters" autocomplete="off" aria-label="Código da sala">
+      <input type="text" id="grupoNome" placeholder="Seu nome" maxlength="20" autocomplete="off" aria-label="Seu nome" style="margin-top:8px">
+      <button class="btn alt sala-gap" id="grupoEntrar">Entrar na sala</button>
+      <p class="aviso" id="grupoMsg" aria-live="polite"></p>
+    </div>
+    <div class="card" id="salaCard" hidden>
+      <div class="tag" id="salaPapel"></div>
+      <div class="codigo" id="salaCod"></div>
+      <p class="note" id="salaEstado" aria-live="polite"></p>
+      <ul class="jogs" id="salaJogs"></ul>
+      <label class="check so-host"><input type="checkbox" id="permSort" checked> Jogadores podem sortear</label>
+      <div class="row">
+        <button class="btn alt small so-host" id="salaDesc">Desconectar todos</button>
+        <button class="btn alt small so-conv" id="salaSair">Sair da sala</button>
+      </div>
+    </div>
+    <div class="card so-conv" id="esperaCard" hidden><h3>Aguardando o mestre</h3><p class="quote">A partida ainda não começou. Quando o mestre iniciar, a rodada aparece aqui.</p></div>
+    <div id="inicioSetup" class="no-conv">
+      <div class="card">
+        <h3>Jogadores</h3>
+        <div class="seg" id="segJogSetup" role="group" aria-label="Número de jogadores"></div>
+      </div>
+      <div class="card">
+        <h3>Zumbis especiais</h3>
+        <p class="note">Marque os tipos que entram nesta partida. O sorteio da aba Zumbis usa só os marcados.</p>
+        <div class="checks" id="tiposSetup"></div>
+        <div class="row"><button class="btn alt small" id="tiposTodos">Marcar todos</button><button class="btn alt small" id="tiposNenhum">Limpar</button></div>
+      </div>
+      <div class="card">
+        <h3>Baralhos</h3>
+        <label class="check"><input type="checkbox" id="bAmarelo"> Baralho amarelo (armas mais fortes, estilo Paris)</label>
+        <label class="check"><input type="checkbox" id="bPres"> Baralho presidencial (Washington Z.C.)</label>
+        <p class="note">Os de entrada e os de base não mudam. Os que você marcar entram no deck neutro de busca (aba Busca).</p>
+      </div>
+      <div class="card">
+        <h3>Relógio</h3>
+        <label class="check"><input type="checkbox" id="usaRel" checked> Usar o relógio de dia e noite</label>
+        <div id="setupRel">
+          <p class="note">Toque na hora em que a partida começa. Se não souber, deixe às 07:00.</p>
+          <div class="dial" id="dialSetup"></div>
+          <p class="hora" id="setupTxt"></p>
+        </div>
+      </div>
+      <button class="btn" id="comecar">Começar partida</button>
+    </div>
+    <div id="inicioJogo" hidden style="display:flex;flex-direction:column;gap:16px">
+      <div class="card fase" id="faseCard">
+        <div class="rod"><span class="num" id="rodadaN">1</span><span>rodada</span></div>
+        <p class="note" id="homeConf" style="margin:0"></p>
+        <h3 id="faseNome">Fase dos sobreviventes</h3>
+        <p class="aviso" id="avisoHome" aria-live="polite"></p>
+        <div class="row no-conv"><button class="btn" id="okFase">OK</button><button class="btn alt small" id="voltarFase">↶ Voltar</button></div>
+      </div>
+      <div class="card noite" id="regrasNoite" hidden>
+        <h3>Regras noturnas</h3>
+        <ul class="regras">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg><div><b>Ataques de longo alcance</b><span>Precisão 6</span></div></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg><div><b>Visão do sobrevivente</b><span>Alcance 0–1</span></div></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a8 8 0 0 0-8 8c0 3 1.5 4.5 3 5.5V20h10v-3.5c1.5-1 3-2.5 3-5.5a8 8 0 0 0-8-8z"/><circle cx="9" cy="11" r="1.5"/><circle cx="15" cy="11" r="1.5"/></svg><div><b>Visão dos zumbis</b><span>Alcance 0</span></div></li>
+        </ul>
+      </div>
+      <div class="card no-conv" id="homeCard" aria-live="polite"><h3>Pronto para jogar</h3><p class="quote">Toque em “Abrir porta” ou “Pegar objetivo”. A carta aparece aqui.</p></div>
+      <button id="homeAtivar" hidden></button>
+      <div class="so-conv" id="pubCard" hidden aria-live="polite" style="display:flex;flex-direction:column;gap:16px"></div>
+      <div class="row so-conv" id="jogBtns" hidden><button class="btn" id="jogPorta">Abrir porta</button><button class="btn" id="jogObj">Pegar objetivo</button></div>
+      <div class="row no-conv"><button class="btn" id="homePorta">Abrir porta</button><button class="btn" id="homeObj">Pegar objetivo</button></div>
+      <p class="note" id="homeAtivo"></p>
+      <div class="card" id="relCard">
+        <h3>Relógio</h3>
+        <div class="dial" id="dialJogo"></div>
+        <p class="hora" id="horaTxt"></p>
+        <div class="row no-conv"><button class="btn alt small" id="horaMenos">−1 hora</button><button class="btn alt small" id="horaMais">+1 hora</button></div>
+      </div>
+      <button class="btn alt small no-conv" id="fimJogo">Encerrar partida</button>
+    </div>
+  </section>
+
+  <!-- PORTA -->
+  <section class="panel" id="p-porta" role="tabpanel" hidden>
+    <div class="card" id="portaCard" aria-live="polite"></div>
+    <button class="btn" id="rolarPorta">Abrir porta (d20)</button>
+    <h2>Tabela completa</h2>
+    <ul class="list" id="portaLista"></ul>
+  </section>
+
+  <!-- OBJETIVO -->
+  <section class="panel" id="p-obj" role="tabpanel" hidden>
+    <div class="card" id="objCard" aria-live="polite"></div>
+    <div class="row">
+      <button class="btn" id="sortearObj">Pegar objetivo</button>
+    </div>
+    <div class="row">
+      <button class="btn alt small" id="ativarObj">Marcar como evento ativo</button>
+      <button class="btn alt small" id="embaralhar">Embaralhar de novo</button>
+    </div>
+    <p class="note" id="objInfo"></p>
+    <h2>Seus eventos</h2>
+    <ul class="list" id="objLista"></ul>
+    <h2>Adicionar evento</h2>
+    <input type="text" id="novoTitulo" placeholder="Título do evento" aria-label="Título do evento">
+    <textarea id="novoTexto" rows="3" placeholder="Texto da carta" aria-label="Texto da carta"></textarea>
+    <div class="row">
+      <input type="text" id="novoRodadas" inputmode="numeric" placeholder="Rodadas (vazio = instantâneo)" aria-label="Rodadas de duração">
+      <button class="btn alt small" id="addObj">Adicionar</button>
+    </div>
+  </section>
+
+  <!-- ESPECIAIS -->
+  <section class="panel" id="p-esp" role="tabpanel" hidden>
+    <div class="card" id="espCard" aria-live="polite"></div>
+    <button class="btn" id="rolarEsp">Rolar 2 especiais</button>
+    <p class="note" id="espInfo"></p>
+    <p class="note">Sorteia dois tipos diferentes. Toque num tipo da lista para escolher à mão (toque de novo para tirar).</p>
+    <ul class="list" id="espLista"></ul>
+  </section>
+
+  <!-- TABELAS -->
+  <section class="panel" id="p-tab" role="tabpanel" hidden>
+    <div class="card">
+      <h3>Entradas de zumbis</h3>
+      <p class="note">Quantos jogadores? A tabela converte a entrada impressa na carta.</p>
+      <div class="seg" id="segJog" role="group" aria-label="Número de jogadores"></div>
+      <table class="t" id="tabConv"></table>
+    </div>
+    <div class="card"><h3>Ações</h3><table class="t" id="tabAcoes"></table></div>
+    <div class="card"><h3>Regras de ação</h3><div class="defs" id="tabRegras"></div></div>
+    <div class="card"><h3>Criaturas</h3><div class="defs" id="tabBichos"></div></div>
+  </section>
+
+  <!-- PROCURAR (deck neutro) -->
+  <section class="panel" id="p-proc" role="tabpanel" hidden>
+    <div class="card" id="procCard" aria-live="polite"></div>
+    <button class="btn" id="procurar">Procurar</button>
+    <div class="row">
+      <button class="btn alt small" id="procEmb">Embaralhar tudo</button>
+    </div>
+    <p class="note" id="procInfo"></p>
+    <h2>Composição do deck neutro</h2>
+    <p class="note">Cada linha é uma categoria e quantas cartas dela existem no deck. A carta sorteada diz de qual baralho físico você tira a carta. Ajuste as quantidades para bater com o seu deck base.</p>
+    <ul class="list" id="procLista"></ul>
+    <div class="row">
+      <input type="text" id="catNome" placeholder="Nova categoria" aria-label="Nova categoria">
+      <input type="text" id="catQtd" inputmode="numeric" placeholder="Quantidade" aria-label="Quantidade">
+      <button class="btn alt small" id="catAdd">Adicionar</button>
+    </div>
+  </section>
+
+  <!-- ATIVO -->
+  <section class="panel" id="p-ativo" role="tabpanel" hidden>
+    <div class="card" id="ativoCard" aria-live="polite"></div>
+    <div class="counter" id="ativoCtl">
+      <button class="btn alt small" id="menos" aria-label="Menos uma rodada">−</button>
+      <div class="n" id="ativoN">0</div>
+      <button class="btn alt small" id="mais" aria-label="Mais uma rodada">+</button>
+      <span class="note">rodadas restantes</span>
+    </div>
+    <button class="btn" id="encerrar">Encerrar evento</button>
+    <p class="note">Só um evento duradouro por vez. Ao marcar outro, o anterior termina.</p>
+  </section>
+</main>
+
+<div class="modal" id="ativoModal" hidden role="dialog" aria-modal="true" aria-labelledby="amTitulo">
+  <div class="box">
+    <div class="tag">Evento ativo</div>
+    <h3 id="amTitulo"></h3>
+    <div class="restam" id="amRest"></div>
+    <p id="amTexto" style="margin:0"></p>
+    <div class="row no-conv"><button class="btn alt small" id="amMenos">−1 rodada</button><button class="btn alt small" id="amMais">+1 rodada</button></div>
+    <div class="row"><button class="btn danger small no-conv" id="amEnc">Encerrar evento</button><button class="btn small" id="amFecha">Fechar</button></div>
+  </div>
+</div>
+<nav role="tablist" aria-label="Seções">
+  <button role="tab" data-tab="inicio" aria-selected="true">Início</button>
+  <button role="tab" data-tab="porta" aria-selected="false" class="no-conv">Porta</button>
+  <button role="tab" data-tab="obj" aria-selected="false" class="no-conv">Objetivo</button>
+  <button role="tab" data-tab="esp" aria-selected="false" class="no-conv">Zumbis</button>
+  <button role="tab" data-tab="proc" aria-selected="false" class="no-conv">Busca</button>
+  <button role="tab" data-tab="ativo" aria-selected="false" class="no-conv">Ativo</button>
+  <button role="tab" data-tab="tab" aria-selected="false">Tabelas</button>
+</nav>
+
+<script>
+/* ---------- dados ---------- */
+// tipo: n = normal, f = fantasia, m = mais do mesmo
+const PORTA = [];
+const ESPECIAIS = [];
+const OBJ_PADRAO = [];
+
+/* ---------- sala: estado ---------- */
+const JOGADOR=true;
+let net={role:"solo",code:"",nome:"",h:null,conns:new Set(),conn:null,pub:null,perm:true,permG:true,quem:null,jog:[],got:false,lastN:null,tmr:null,tries:0,ever:false,estado:""};
+try{window.__conv=(JSON.parse(localStorage.getItem("zb_net")||"null")||{}).role==="conv"}catch(e){window.__conv=false}
+/* ---------- armazenamento leve ---------- */
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){if(window.__conv)return;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+let objetivos=store.get("zb_obj",OBJ_PADRAO);
+if(store.get("zb_seed",0)<5){
+  const meus=objetivos.filter(o=>String(o.id).startsWith("u"));
+  objetivos=OBJ_PADRAO.concat(meus);
+  store.set("zb_obj",objetivos);store.set("zb_seed",5);
+}
+let monte=[]; let ultimoObj=null;
+let ativo=store.get("zb_ativo",null);
+let incluirFantasia=store.get("zb_fant",false);
+let escolhidos=[]; // índices em ESPECIAIS
+
+const $=id=>document.getElementById(id);
+const rnd=n=>Math.floor(Math.random()*n);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- abas ---------- */
+const TITULOS={inicio:"Partida",porta:"Porta",obj:"Objetivo",esp:"Especiais",proc:"Procurar",ativo:"Evento ativo",tab:"Tabelas"};
+function aba(n){
+  document.querySelectorAll(".panel").forEach(p=>p.hidden=p.id!=="p-"+n);
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===n));
+  $("titulo").textContent=TITULOS[n];
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>aba(b.dataset.tab));
+
+/* ---------- porta ---------- */
+function htmlPorta(e){
+  const tag=e[3]==="f"?'<div class="tag">Fantasia</div>':e[3]==="m"?'<div class="tag">Regra padrão</div>':"";
+  return `<div class="num">${e[0]}</div><h3>${esc(e[1])}</h3>${tag}<p>${esc(e[2])}</p>`;
+}
+function cartaPorta(e){
+  $("portaCard").innerHTML=htmlPorta(e);
+  document.querySelectorAll("#portaLista li").forEach((li,i)=>li.classList.toggle("sel",i===e[0]-1));
+}
+function sortearPorta(){
+  let e;
+  do{e=PORTA[rnd(20)]}while(e[3]==="f"&&!incluirFantasia);
+  return e;
+}
+function rolarPorta(){cartaPorta(sortearPorta())}
+$("portaLista").innerHTML=PORTA.map(e=>`<li tabindex="0" role="button" data-n="${e[0]}"><b>${e[0]}</b>${esc(e[1])}<span class="t">${e[3]==="f"?"fantasia":""}</span></li>`).join("");
+$("portaLista").onclick=ev=>{const li=ev.target.closest("li");if(li)cartaPorta(PORTA[li.dataset.n-1])};
+$("rolarPorta").onclick=rolarPorta;
+$("portaCard").innerHTML='<div class="num">d20</div><h3>Pronto para abrir</h3><p class="quote">Toque em “Abrir porta” para rolar. Os 5 espaços de “Mais do mesmo” seguem a regra padrão.</p>';
+
+/* ---------- objetivo ---------- */
+function durTxt(o){return o.d6?"1d6 rodadas":o.rodadas?o.rodadas+(o.rodadas===1?" rodada":" rodadas"):""}
+function htmlObj(o){
+  const dt=durTxt(o);
+  const dur=dt?`<div class="tag">Dura ${dt}${o.ast?" *":""}</div>`:`<div class="tag">Efeito imediato</div>`;
+  const tp=o.tipo?`<div class="tag">${esc(o.tipo)}</div>`:"";
+  const as=o.ast?`<p class="note">* Na carta original vale até o fim do jogo. Aqui vale por ${o.rodadas} ${o.rodadas===1?"rodada":"rodadas"}.</p>`:"";
+  const cf=o.conferir?`<p class="note">${o.rascunho?"Rascunho: regra ainda em teste.":"Texto a conferir com a carta."}</p>`:"";
+  return `<h3>${esc(o.titulo)}</h3>${tp}${dur}${o.citacao?`<p class="quote">${esc(o.citacao)}</p>`:""}<p>${esc(o.texto)}</p>${as}${cf}`;
+}
+function cartaObj(o){$("objCard").innerHTML=htmlObj(o)}
+function infoObj(){$("objInfo").textContent=`${monte.length} carta(s) no monte, ${objetivos.length} no total.`}
+function embaralhar(){monte=objetivos.map((_,i)=>i);for(let i=monte.length-1;i>0;i--){const j=rnd(i+1);[monte[i],monte[j]]=[monte[j],monte[i]]}infoObj()}
+function sortearObj(){
+  if(!objetivos.length)return;
+  if(!monte.length)embaralhar();
+  ultimoObj=objetivos[monte.pop()];
+  cartaObj(ultimoObj);infoObj();
+}
+function listaObj(){
+  $("objLista").innerHTML=objetivos.length?objetivos.map((o,i)=>`<li tabindex="0" role="button" data-i="${i}"><b>${i+1}</b>${esc(o.titulo)}<span class="t">${o.d6?"1d6 rod.":o.rodadas?o.rodadas+" rod.":"imediato"}${o.ast?"*":""} · remover</span></li>`).join(""):'<li>Nenhum evento. Adicione abaixo.</li>';
+}
+$("objLista").onclick=ev=>{
+  const li=ev.target.closest("li[data-i]");if(!li)return;
+  const i=+li.dataset.i;
+  if(ev.target.closest(".t")){objetivos.splice(i,1);store.set("zb_obj",objetivos);embaralhar();listaObj()}
+  else{ultimoObj=objetivos[i];cartaObj(ultimoObj)}
+};
+$("sortearObj").onclick=sortearObj;
+$("embaralhar").onclick=embaralhar;
+function ativarAtual(ir){
+  if(!ultimoObj)return;
+  if(ultimoObj.rodadas||ultimoObj.d6){
+    const rod=ultimoObj.d6?rnd(6)+1:ultimoObj.rodadas;
+    ativo={titulo:ultimoObj.titulo,texto:ultimoObj.texto,rodadas:rod};
+    store.set("zb_ativo",ativo);desenharAtivo();if(ir)aba("ativo");
+  }
+}
+$("ativarObj").onclick=()=>ativarAtual(true);
+$("addObj").onclick=()=>{
+  const t=$("novoTitulo").value.trim(),x=$("novoTexto").value.trim(),r=parseInt($("novoRodadas").value,10);
+  if(!t||!x)return;
+  objetivos.push({id:"u"+Date.now(),titulo:t,texto:x,rodadas:r>0?r:0});
+  store.set("zb_obj",objetivos);
+  $("novoTitulo").value=$("novoTexto").value=$("novoRodadas").value="";
+  embaralhar();listaObj();
+};
+$("objCard").innerHTML='<h3>Baralho de objetivo</h3><p class="quote">Toque em “Pegar objetivo” ao pegar um objetivo na missão. As cartas saem sem repetir até o monte acabar.</p>';
+embaralhar();listaObj();
+
+/* ---------- especiais ---------- */
+function mostrarEsp(){
+  if(!escolhidos.length){$("espCard").innerHTML='<h3>Zumbis especiais</h3><p class="quote">Role no início do jogo, ou toque nos tipos abaixo para escolher. A missão também pode definir 1 ou 2 tipos.</p>';}
+  else{$("espCard").innerHTML='<h3>Nesta partida</h3>'+escolhidos.map(i=>`<div><div class="num" style="font-size:34px">${esc(ESPECIAIS[i][0])}</div><p class="note">${esc(ESPECIAIS[i][1])}</p></div>`).join("")}
+  document.querySelectorAll("#espLista li").forEach((li,i)=>li.classList.toggle("sel",escolhidos.includes(i)));
+}
+$("espLista").innerHTML=ESPECIAIS.map((e,i)=>`<li tabindex="0" role="button" data-i="${i}"><b>${i+1}</b>${esc(e[0])}<span class="t">${esc(e[1])}</span></li>`).join("");
+$("espLista").onclick=ev=>{
+  const li=ev.target.closest("li");if(!li)return;
+  const i=+li.dataset.i;
+  if(escolhidos.includes(i))escolhidos=escolhidos.filter(x=>x!==i);
+  else escolhidos=[...escolhidos.slice(-1),i];
+  mostrarEsp();
+};
+const TIPOS=[...new Set(ESPECIAIS.map(e=>e[0]))];
+let conf=store.get("zb_conf2",{off:TIPOS.filter(t=>t!=="Corvoz"&&t!=="Ratos"),amarelo:true,pres:true});
+function infoEsp(){
+  const n=TIPOS.length-conf.off.length;
+  $("espInfo").textContent=n===TIPOS.length?"Sorteio entre todos os tipos.":`Sorteio só entre os ${n} tipos marcados no começo da partida.`;
+}
+$("rolarEsp").onclick=()=>{
+  const idx=ESPECIAIS.map((e,i)=>i).filter(i=>!conf.off.includes(ESPECIAIS[i][0]));
+  const nomes=new Set();escolhidos=[];
+  const unicos=new Set(idx.map(i=>ESPECIAIS[i][0])).size;
+  while(escolhidos.length<Math.min(2,unicos)){
+    const i=idx[rnd(idx.length)],n=ESPECIAIS[i][0];
+    if(nomes.has(n))continue;nomes.add(n);escolhidos.push(i);
+  }
+  mostrarEsp();
+};
+mostrarEsp();
+
+/* ---------- procurar (deck neutro) ---------- */
+// Quantidades de exemplo: ajuste para a distribuição do seu deck base.
+let cats=store.get("zb_cats",[{n:"Alimento",q:4},{n:"Arma",q:10},{n:"Equipamento",q:6},{n:"Vazio",q:4}]);
+let procMonte=[];
+function procInfo(){$("procInfo").textContent=`${procMonte.length} carta(s) restantes no deck neutro, ${cats.reduce((a,c)=>a+c.q,0)} no total.`}
+function procEmb(){
+  procMonte=[];cats.forEach(c=>{for(let i=0;i<c.q;i++)procMonte.push(c.n)});
+  for(let i=procMonte.length-1;i>0;i--){const j=rnd(i+1);[procMonte[i],procMonte[j]]=[procMonte[j],procMonte[i]]}
+  procInfo();
+}
+function procLista(){
+  $("procLista").innerHTML=cats.map((c,i)=>`<li data-i="${i}"><b>${c.q}</b>${esc(c.n)}<span class="t" data-a="mais">+1</span><span class="t" data-a="menos">−1</span></li>`).join("");
+}
+$("procLista").onclick=ev=>{
+  const b=ev.target.closest("[data-a]");if(!b)return;
+  const c=cats[+b.closest("li").dataset.i];
+  c.q=Math.max(0,c.q+(b.dataset.a==="mais"?1:-1));
+  cats=cats.filter(x=>x.q>0||x===c);
+  store.set("zb_cats",cats);procLista();procEmb();
+};
+$("catAdd").onclick=()=>{
+  const n=$("catNome").value.trim(),q=parseInt($("catQtd").value,10);
+  if(!n||!(q>0))return;
+  const ex=cats.find(c=>c.n.toLowerCase()===n.toLowerCase());
+  if(ex)ex.q+=q;else cats.push({n,q});
+  store.set("zb_cats",cats);$("catNome").value=$("catQtd").value="";procLista();procEmb();
+};
+$("procurar").onclick=()=>{
+  if(!procMonte.length)procEmb();
+  if(!procMonte.length)return;
+  const c=procMonte.pop();
+  $("procCard").innerHTML=`<div class="tag">Compre do baralho de</div><h3>${esc(c)}</h3>`;
+  procInfo();
+};
+$("procEmb").onclick=()=>{procEmb();$("procCard").innerHTML='<h3>Deck embaralhado</h3>'};
+$("procCard").innerHTML='<h3>Deck neutro</h3><p class="quote">Cada busca sorteia uma categoria, com a mesma distribuição do deck base. Depois você compra a carta do baralho dessa categoria.</p>';
+procLista();procEmb();
+
+/* ---------- ativo ---------- */
+function desenharAtivo(){
+  if(!ativo){
+    $("ativoCard").innerHTML='<h3>Nenhum evento ativo</h3><p class="quote">Eventos que duram aparecem aqui assim que são sorteados.</p>';
+    $("ativoCtl").hidden=true;$("encerrar").hidden=true;
+    $("ativoPill").textContent="sem evento ativo";$("ativoPill").classList.remove("on");
+  }else{
+    $("ativoCard").innerHTML=`<h3>${esc(ativo.titulo)}</h3><p>${esc(ativo.texto)}</p>`;
+    $("ativoCtl").hidden=false;$("encerrar").hidden=false;
+    $("ativoN").textContent=ativo.rodadas;
+    $("ativoPill").textContent=`${ativo.titulo} · ${ativo.rodadas}`;$("ativoPill").classList.add("on");
+  }
+  if(typeof renderHome==="function")renderHome();
+}
+function mudar(d){
+  if(!ativo)return;
+  ativo.rodadas=Math.max(0,ativo.rodadas+d);
+  if(ativo.rodadas===0){ativo=null}
+  store.set("zb_ativo",ativo);desenharAtivo();
+}
+$("menos").onclick=()=>mudar(-1);
+$("mais").onclick=()=>mudar(1);
+$("encerrar").onclick=()=>{ativo=null;store.set("zb_ativo",null);desenharAtivo()};
+/* ---------- tabelas de consulta ---------- */
+const CONV=[[1,1,1,1,1,1],[1,1,1,2,2,2],[1,1,2,2,3,3],[1,2,2,3,4,4],[1,2,3,4,5,5],[1,2,3,4,5,6],[2,3,4,5,6,7],[2,3,4,6,7,8],[2,3,5,6,8,9],[2,4,5,7,9,10]];
+const ACOES=[["Atirar","ATIRAR"],["Abrir porta","INTERAGIR"],["Mover","MOVIMENTAR"],["Botar para quebrar","PASSIVA"],["Forçar","PASSIVA"],["Procurar","INTERAGIR"],["Ataque concentrado","ATIRAR"],["Patrulhar","INTERAGIR"],["Procurar rápido","INTERAGIR"]];
+const REGRAS=[
+["Forçar","Levar dano em vez de quebrar a arma: pegue uma carta de ferida virada para baixo. Quando levar um dano natural, puxe uma carta e vire esta carta para baixo."],
+["Patrulha","Coloque o token de iluminar na direção que você escolher. O primeiro zumbi que entrar nessa área leva dano."],
+["Procurar rápido","Puxe duas cartas em uma ação de procura. Jogue 1d6: em 1, adicione um zumbi andarilho."]];
+const BICHOS=[
+["Cão zumbi","3 ações por turno, podendo atacar repetidamente."],
+["Corvos","Voam até 3 zonas e ignoram obstáculos."],
+["Tóxicos","Causam 1 ferida em quem os elimina na mesma zona."]];
+let nJog=+store.get("zb_njog",4)||4;
+function desenharTabelas(){
+  $("segJog").innerHTML=[1,2,3,4,5,6].map(n=>`<button data-n="${n}" aria-pressed="${n===nJog}">${n}</button>`).join("");
+  $("tabConv").innerHTML='<tr><th>Carta</th><th></th><th style="text-align:center">Colocar</th></tr>'
+    +CONV.map((r,i)=>`<tr><td class="o">${i+1}</td><td>→</td><td class="n">${r[nJog-1]}</td></tr>`).join("");
+}
+$("segJog").onclick=e=>{const b=e.target.closest("button");if(!b)return;nJog=+b.dataset.n;store.set("zb_njog",nJog);desenharTabelas()};
+desenharTabelas();
+$("tabAcoes").innerHTML=ACOES.map(a=>`<tr><td>${esc(a[0])}</td><td style="text-align:right"><span class="tag t-${a[1]}">${a[1]}</span></td></tr>`).join("");
+const defs=l=>l.map(r=>`<div><h4>${esc(r[0])}</h4><p>${esc(r[1])}</p></div>`).join("");
+$("tabRegras").innerHTML=defs(REGRAS);$("tabBichos").innerHTML=defs(BICHOS);
+/* ---------- popup do evento ativo ---------- */
+function fechaAM(){$("ativoModal").hidden=true}
+function abreAM(){
+  if(!ativo)return;
+  $("amTitulo").textContent=ativo.titulo;
+  $("amRest").textContent=`Restam ${ativo.rodadas} ${ativo.rodadas===1?"rodada":"rodadas"}`;
+  $("amTexto").textContent=ativo.texto;
+  $("ativoModal").hidden=false;$("amFecha").focus();
+}
+$("ativoPill").onclick=abreAM;
+$("amFecha").onclick=fechaAM;
+$("ativoModal").onclick=e=>{if(e.target.id==="ativoModal")fechaAM()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")fechaAM()});
+$("amMenos").onclick=()=>{mudar(-1);if(ativo)abreAM();else fechaAM()};
+$("amMais").onclick=()=>{mudar(1);abreAM()};
+$("amEnc").onclick=()=>{ativo=null;store.set("zb_ativo",null);desenharAtivo();fechaAM()};
+/* ---------- partida (início) ---------- */
+const horaDia=h=>h>=7&&h<=18;
+const fmtH=h=>String(h).padStart(2,"0")+":00";
+function makeDial(host,onPick){
+  const R=150,c=160;
+  const pt=(a,r)=>[c+r*Math.cos(a*Math.PI/180),c+r*Math.sin(a*Math.PI/180)];
+  let svg='<svg viewBox="0 0 320 320" role="group" aria-label="Relógio de 24 horas">';
+  for(let k=0;k<24;k++){
+    const h=(k+7)%24,a0=180+15*k,a1=a0+15;
+    const p0=pt(a0,R),p1=pt(a1,R),m=pt(a0+7.5,108);
+    svg+=`<g class="w ${horaDia(h)?"d":"n"}" data-h="${h}" tabindex="0" role="button" aria-label="${h} horas">`
+      +`<path d="M${c} ${c}L${p0[0].toFixed(1)} ${p0[1].toFixed(1)}A${R} ${R} 0 0 1 ${p1[0].toFixed(1)} ${p1[1].toFixed(1)}Z"/>`
+      +`<text x="${m[0].toFixed(1)}" y="${m[1].toFixed(1)}">${h}</text></g>`;
+  }
+  svg+='<circle cx="160" cy="160" r="62" fill="#17140d"/>'
+    +'<g class="mao"><polygon points="146,152 236,156 248,160 236,164 146,168" fill="#e8501c"/></g>'
+    +'<circle cx="160" cy="160" r="9" fill="#2b261a" stroke="#555" stroke-width="2"/></svg>';
+  host.innerHTML=svg;
+  const mao=host.querySelector(".mao");let ang=null;
+  host.addEventListener("click",ev=>{const g=ev.target.closest(".w");if(g)onPick(+g.dataset.h)});
+  host.addEventListener("keydown",ev=>{
+    if(ev.key!=="Enter"&&ev.key!==" ")return;
+    const g=ev.target.closest(".w");if(g){ev.preventDefault();onPick(+g.dataset.h)}
+  });
+  return{set(h){
+    const t=180+15*((h-7+24)%24)+7.5;
+    if(ang===null)ang=t;else ang+=(((t-ang)%360)+540)%360-180;
+    mao.style.transform=`rotate(${ang}deg)`;
+    host.querySelectorAll(".w").forEach(g=>g.classList.toggle("cur",+g.dataset.h===h));
+  }};
+}
+let setupHora=7,usaRel=true;
+let jogo=store.get("zb_jogo",null);
+let hist=[],aviso="",fimArm=null;
+const snap=()=>JSON.stringify({j:jogo,a:ativo});
+const guardar=()=>store.set("zb_jogo",jogo);
+function pushHist(){hist.push(snap());if(hist.length>40)hist.shift()}
+function renderSetupConf(){
+  $("segJogSetup").innerHTML=[1,2,3,4,5,6].map(n=>`<button data-n="${n}" aria-pressed="${n===nJog}">${n}</button>`).join("");
+  $("tiposSetup").innerHTML=TIPOS.map((t,i)=>`<label><input type="checkbox" data-t="${i}" ${conf.off.includes(t)?"":"checked"}> ${esc(t)}</label>`).join("");
+  $("bAmarelo").checked=conf.amarelo;$("bPres").checked=conf.pres;
+}
+function salvaConf(){store.set("zb_conf2",conf);infoEsp()}
+$("segJogSetup").onclick=e=>{const b=e.target.closest("button");if(!b)return;nJog=+b.dataset.n;store.set("zb_njog",nJog);desenharTabelas();renderSetupConf()};
+$("tiposSetup").onchange=e=>{
+  const t=TIPOS[+e.target.dataset.t];
+  conf.off=e.target.checked?conf.off.filter(x=>x!==t):[...conf.off,t];salvaConf();
+};
+$("tiposTodos").onclick=()=>{conf.off=[];salvaConf();renderSetupConf()};
+$("tiposNenhum").onclick=()=>{conf.off=[...TIPOS];salvaConf();renderSetupConf()};
+$("bAmarelo").onchange=()=>{conf.amarelo=$("bAmarelo").checked;salvaConf()};
+$("bPres").onchange=()=>{conf.pres=$("bPres").checked;salvaConf()};
+function aplicaBaralhos(){
+  [["Baralho amarelo",conf.amarelo],["Baralho presidencial",conf.pres]].forEach(([n,on])=>{
+    const i=cats.findIndex(c=>c.n===n);
+    if(on&&i<0)cats.push({n,q:2});
+    if(!on&&i>=0)cats.splice(i,1);
+  });
+  store.set("zb_cats",cats);procLista();procEmb();
+}
+renderSetupConf();infoEsp();
+const dialSetup=makeDial($("dialSetup"),h=>{setupHora=h;renderHome()});
+const dialJogo=makeDial($("dialJogo"),h=>mudaHora(h));
+function renderHome(){
+  const on=!!jogo,cv=net.role==="conv"||JOGADOR;
+  $("inicioSetup").hidden=on||cv;$("inicioJogo").hidden=!on;$("esperaCard").hidden=!(cv&&!on);
+  document.documentElement.dataset.tempo=on&&jogo.relogio?(horaDia(jogo.hora)?"dia":"noite"):"";
+  if(!on){
+    if(cv)return;
+    $("setupRel").hidden=!usaRel;
+    dialSetup.set(setupHora);
+    $("setupTxt").textContent=`Começa às ${fmtH(setupHora)} · ${horaDia(setupHora)?"Dia":"Noite"}`;
+    if(net.role==="host")publica();
+    return;
+  }
+  const z=jogo.fase===1;
+  $("rodadaN").textContent=jogo.rodada;
+  $("homeConf").textContent=`${jogo.jog||nJog} ${(jogo.jog||nJog)===1?"jogador":"jogadores"} · ${net.role==="conv"?net.nTipos:TIPOS.length-conf.off.length} tipos de zumbi especial`;
+  $("faseNome").textContent=z?"Fase dos zumbis":"Fase dos sobreviventes";
+  $("faseCard").classList.toggle("zumbis",z);
+  $("okFase").textContent=z?"OK · fechar rodada ▶":"OK · zumbis ▶";
+  $("voltarFase").disabled=!hist.length;
+  $("avisoHome").textContent=aviso;
+  const rel=!!jogo.relogio,noite=rel&&!horaDia(jogo.hora);
+  $("relCard").hidden=!rel;
+  $("regrasNoite").hidden=!noite;
+  if(rel){$("horaTxt").textContent=`${fmtH(jogo.hora)} · ${noite?"Noite":"Dia"}`;dialJogo.set(jogo.hora)}
+  $("homeAtivo").textContent=ativo?`Evento ativo: ${ativo.titulo} · ${ativo.rodadas} ${ativo.rodadas===1?"rodada":"rodadas"}`:"Nenhum evento ativo.";
+  if(net.role==="host")publica();
+}
+function mudaHora(h){
+  if(!jogo||!jogo.relogio)return;
+  pushHist();jogo.hora=h;aviso="";guardar();renderHome();
+}
+$("usaRel").onchange=()=>{usaRel=$("usaRel").checked;renderHome()};
+$("comecar").onclick=()=>{
+  jogo={rodada:1,fase:0,hora:usaRel?setupHora:7,relogio:usaRel,jog:nJog};
+  escolhidos=[];mostrarEsp();aplicaBaralhos();
+  hist=[];aviso="";guardar();renderHome();
+};
+$("okFase").onclick=()=>{
+  if(!jogo)return;
+  pushHist();aviso="";
+  if(jogo.fase===0){jogo.fase=1}
+  else{
+    jogo.fase=0;jogo.rodada++;
+    if(jogo.relogio){
+      const antes=horaDia(jogo.hora);
+      jogo.hora=(jogo.hora+1)%24;
+      const depois=horaDia(jogo.hora);
+      if(antes&&!depois)aviso="Anoiteceu: regras noturnas ativas.";
+      if(!antes&&depois)aviso="Amanheceu: regras noturnas desligadas.";
+    }
+    if(ativo){
+      const t=ativo.titulo;mudar(-1);
+      if(!ativo)aviso=(aviso?aviso+" ":"")+`O evento ${t} terminou.`;
+    }
+  }
+  guardar();renderHome();
+};
+$("voltarFase").onclick=()=>{
+  if(!hist.length)return;
+  const s=JSON.parse(hist.pop());
+  jogo=s.j;ativo=s.a;store.set("zb_ativo",ativo);
+  aviso="";guardar();desenharAtivo();renderHome();
+};
+$("horaMenos").onclick=()=>jogo&&mudaHora((jogo.hora+23)%24);
+$("horaMais").onclick=()=>jogo&&mudaHora((jogo.hora+1)%24);
+$("homePorta").onclick=()=>{
+  const e=sortearPorta();
+  empurra({k:"p",e:[e[0],e[1],e[2],e[3]]});
+  $("homeCard").innerHTML='<div class="tag">Porta</div>'+htmlPorta(e);
+  $("homeAtivar").hidden=true;
+};
+$("homeObj").onclick=()=>{
+  if(!objetivos.length)return;
+  if(!monte.length)embaralhar();
+  ultimoObj=objetivos[monte.pop()];infoObj();
+  let extra="";
+  if(ultimoObj.rodadas||ultimoObj.d6){
+    const subst=ativo?ativo.titulo:"";
+    ativarAtual(false);
+    extra=`<p class="aviso">${ultimoObj.d6?"Rolou d6: ":""}Evento ativo por ${ativo.rodadas} ${ativo.rodadas===1?"rodada":"rodadas"}.${subst?` Substitui ${esc(subst)}.`:""}</p>`;
+  }
+  $("homeCard").innerHTML='<div class="tag">Objetivo</div>'+htmlObj(ultimoObj)+extra;
+  empurra({k:"o",o:limpaObj(ultimoObj)});
+  $("homeAtivar").hidden=true;
+};
+$("homeAtivar").onclick=()=>{};
+$("fimJogo").onclick=()=>{
+  if(!fimArm){
+    $("fimJogo").textContent=fimConf();
+    fimArm=setTimeout(()=>{fimArm=null;$("fimJogo").textContent=fimLabel()},3500);
+    return;
+  }
+  clearTimeout(fimArm);fimArm=null;$("fimJogo").textContent=fimLabel();
+  jogo=null;hist=[];aviso="";guardar();net.pub=null;ultimaCarta=null;
+  ativo=null;store.set("zb_ativo",null);
+  $("homeCard").innerHTML='<h3>Pronto para jogar</h3><p class="quote">Toque em “Abrir porta” ou “Pegar objetivo”. A carta aparece aqui.</p>';
+  $("homeAtivar").hidden=true;
+  desenharAtivo();renderHome();
+};
+
+/* ---------- sala em grupo (celulares ligados direto, sem servidor) ---------- */
+const NET_KEY="zb_net";
+const ALFA="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const geraCod=()=>Array.from({length:5},()=>ALFA[rnd(ALFA.length)]).join("");
+const ni=(v,a,b)=>Math.min(b,Math.max(a,Math.floor(+v)||a));
+const limpaNome=t=>String(t||"").replace(/[\u0000-\u001f<>]/g,"").trim().slice(0,20)||"Jogador";
+const limpaPorta=e=>{e=Array.isArray(e)?e:[];return[ni(e[0],1,20),String(e[1]||"").slice(0,120),String(e[2]||"").slice(0,600),e[3]==="f"||e[3]==="m"?e[3]:"n"]};
+const limpaObj=o=>({titulo:String(o.titulo||"").slice(0,120),tipo:o.tipo?String(o.tipo).slice(0,30):"",rodadas:ni(o.rodadas,0,99),d6:!!o.d6,ast:!!o.ast,citacao:o.citacao?String(o.citacao).slice(0,300):"",texto:String(o.texto||"").slice(0,1000),conferir:!!o.conferir,rascunho:!!o.rascunho});
+let ultimaCarta=null;
+function empurra(c){ultimaCarta=c;net.pub=[{...c,q:net.quem||"Mestre"}].concat(net.pub||[]).slice(0,6);publica()}
+const fimLabel=()=>net.role==="host"?"Nova partida":"Encerrar partida";
+const fimConf=()=>net.role==="host"?"Tocar de novo para nova partida":"Tocar de novo para encerrar";
+function netSave(){try{if(net.role==="solo")localStorage.removeItem(NET_KEY);else localStorage.setItem(NET_KEY,JSON.stringify({role:net.role,code:net.code,nome:net.nome}))}catch(e){}}
+function setEstado(t){net.estado=t;if($("salaEstado"))$("salaEstado").textContent=t}
+function netLimpa(){
+  clearTimeout(net.tmr);net.tmr=null;
+  if(net.h){try{net.h.destroy()}catch(e){}net.h=null}
+  net.conn=null;net.conns=new Set();
+}
+function loadPeerJS(){
+  return new Promise((ok,no)=>{
+    if(window.Peer)return ok();
+    const sc=document.createElement("script");
+    sc.src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js";
+    sc.onload=()=>window.Peer?ok():no();
+    sc.onerror=()=>no();
+    document.head.appendChild(sc);
+  });
+}
+const BackPeer={
+  host(code,cb){
+    const p=new Peer("zbatual-"+code);
+    p.on("open",()=>cb.onReady());
+    p.on("error",e=>cb.onErr(e&&e.type));
+    p.on("disconnected",()=>{try{p.reconnect()}catch(e){}});
+    p.on("connection",c=>{
+      const conn={send:o=>c.send(o),close:()=>c.close(),q:[]};
+      c.on("open",()=>{cb.onConn(conn);conn.q.splice(0).forEach(d=>conn.onData&&conn.onData(d))});
+      c.on("data",d=>{if(conn.onData)conn.onData(d);else conn.q.push(d)});
+      c.on("close",()=>conn.onClose&&conn.onClose());
+      c.on("error",()=>conn.onClose&&conn.onClose());
+    });
+    return{destroy:()=>p.destroy()};
+  },
+  join(code,cb){
+    const p=new Peer();
+    p.on("error",e=>cb.onErr(e&&e.type));
+    p.on("open",()=>{
+      const c=p.connect("zbatual-"+code,{reliable:true});
+      const conn={send:o=>c.send(o),close:()=>c.close()};
+      c.on("open",()=>cb.onOpen(conn));
+      c.on("data",d=>cb.onData(d));
+      c.on("close",()=>cb.onClose());
+      c.on("error",()=>cb.onClose());
+    });
+    return{destroy:()=>p.destroy()};
+  }
+};
+function aplicaRole(){
+  document.documentElement.dataset.net=net.role;
+  $("grupoCard").hidden=net.role!=="solo";
+  $("salaCard").hidden=net.role==="solo";
+  if(net.role==="conv")aba("inicio");
+  if(!fimArm)$("fimJogo").textContent=fimLabel();
+  renderSala();renderHome();
+}
+function renderSala(){
+  if(net.role==="solo")return;
+  const host=net.role==="host";
+  $("salaPapel").textContent=host?"Você é o mestre":"Você está na sala";
+  $("salaCod").textContent=net.code;
+  $("salaEstado").textContent=net.estado||"";
+  const nomes=host?[...net.conns].map(r=>r.nome):net.jog;
+  $("salaJogs").innerHTML='<li><b>Mestre</b></li>'+nomes.map(n=>`<li>${esc(n)}</li>`).join("");
+}
+/* mestre */
+function publica(){
+  if(net.role!=="host")return;
+  const m={t:"st",s:{jogo,ativo,off:conf.off,amarelo:conf.amarelo,pres:conf.pres,nJog,pub:net.pub,perm:net.perm,nTipos:TIPOS.length-conf.off.length,jog:[...net.conns].map(r=>r.nome)}};
+  net.conns.forEach(r=>{try{r.conn.send(m)}catch(e){}});
+  renderSala();
+}
+function hostConn(conn){
+  if(net.conns.size>=8){try{conn.send({t:"full"})}catch(e){}setTimeout(()=>conn.close(),300);return}
+  const rec={conn,nome:"Jogador"};
+  net.conns.add(rec);
+  try{conn.send({t:"who"})}catch(e){}
+  conn.onData=d=>{
+    if(d&&d.t==="draw"){
+      const agora=Date.now();
+      if(!net.perm||!jogo||agora-(rec.ult||0)<700)return;
+      rec.ult=agora;
+      net.quem=rec.nome;
+      try{if(d.k==="p")$("homePorta").click();else if(d.k==="o")$("homeObj").click()}finally{net.quem=null}
+      return;
+    }
+    if(d&&d.t==="hi"){
+      rec.nome=limpaNome(d.nome);
+      net.conns.forEach(o=>{if(o!==rec&&o.nome===rec.nome){net.conns.delete(o);try{o.conn.close()}catch(e){}}});
+      publica();
+    }
+  };
+  conn.onClose=()=>{net.conns.delete(rec);publica()};
+  publica();
+}
+function criarSala(code0){
+  if(JOGADOR)return;
+  const code=code0||geraCod();
+  netLimpa();net.role="host";window.__conv=false;net.code=code;netSave();aplicaRole();
+  setEstado("Criando a sala…");
+  loadPeerJS().then(()=>{
+    net.h=BackPeer.host(code,{
+      onReady(){net.tries=0;setEstado("Sala aberta. Passe o código para os jogadores.");publica()},
+      onErr(t){
+        if(net.role!=="host")return;
+        if(t==="unavailable-id"){
+          if(code0&&net.tries++<6){setEstado("Reconectando à sala…");net.tmr=setTimeout(()=>criarSala(code0),2500)}
+          else criarSala();
+          return;
+        }
+        if(t==="network"||t==="server-error"||t==="socket-error"||t==="socket-closed"||t==="disconnected"){
+          setEstado("Sem conexão. Tentando de novo…");net.tmr=setTimeout(()=>criarSala(code),4000);return;
+        }
+        setEstado("Erro de conexão: "+t);
+      },
+      onConn:hostConn
+    });
+  }).catch(()=>{
+    if(code0){setEstado("Sem internet. Tentando de novo…");net.tmr=setTimeout(()=>criarSala(code0),4000)}
+    else sairSala("Sem internet para criar a sala.");
+  });
+}
+function desconectarTodos(){
+  net.conns.forEach(r=>{try{r.conn.send({t:"bye"})}catch(e){}});
+  const h=net.h;net.h=null;
+  setTimeout(()=>{try{h&&h.destroy()}catch(e){}},600);
+  netLimpa();net.role="solo";net.code="";net.pub=null;netSave();aplicaRole();
+  $("grupoMsg").textContent="Sala encerrada. Todos foram desconectados.";
+}
+/* jogador */
+function aplicaEstado(s){
+  if(!s||typeof s!=="object")return;
+  const antigo=ativo;
+  const j=s.jogo;
+  jogo=j&&typeof j==="object"?{rodada:ni(j.rodada,1,999),fase:j.fase===1?1:0,hora:ni(j.hora,0,23),relogio:!!j.relogio,jog:ni(j.jog,1,6)}:null;
+  const a=s.ativo;
+  ativo=a&&typeof a==="object"?{titulo:String(a.titulo||"").slice(0,120),texto:String(a.texto||"").slice(0,1000),rodadas:ni(a.rodadas,0,99)}:null;
+  conf={off:Array.isArray(s.off)?s.off.filter(x=>TIPOS.includes(x)):[],amarelo:!!s.amarelo,pres:!!s.pres};
+  if(s.nJog!==net.lastN){net.lastN=s.nJog;nJog=ni(s.nJog,1,6);desenharTabelas()}
+  net.nTipos=ni(s.nTipos,0,99);
+  net.jog=Array.isArray(s.jog)?s.jog.slice(0,12).map(x=>String(x).slice(0,20)):[];
+  net.permG=s.perm!==false;
+  $("jogBtns").hidden=!net.permG||!jogo;
+  const pc=$("pubCard"),lista=Array.isArray(s.pub)?s.pub.slice(0,6):[];
+  pc.innerHTML=lista.map(c=>{
+    if(!c||typeof c!=="object")return"";
+    const quem=esc(String(c.q||"Mestre").slice(0,20));
+    if(c.k==="p")return`<div class="card"><div class="tag">${quem} · Porta</div>${htmlPorta(limpaPorta(c.e))}</div>`;
+    if(c.k==="o"&&c.o&&typeof c.o==="object")return`<div class="card"><div class="tag">${quem} · Objetivo</div>${htmlObj(limpaObj(c.o))}</div>`;
+    return"";
+  }).join("");
+  pc.hidden=!lista.length;
+  desenharAtivo();renderSala();
+  if(!ativo)fechaAM();
+  else if(net.got&&(!antigo||antigo.titulo!==ativo.titulo))abreAM();
+  else if(!$("ativoModal").hidden)abreAM();
+  net.got=true;
+}
+function recebe(d){
+  if(!d||typeof d!=="object")return;
+  if(d.t==="st")aplicaEstado(d.s);
+  else if(d.t==="who"&&net.conn)net.conn.send({t:"hi",nome:net.nome});
+  else if(d.t==="bye")sairSala("O mestre encerrou a sala.");
+  else if(d.t==="full")sairSala("A sala está cheia.");
+}
+function reconecta(){
+  if(net.role!=="conv"||net.tmr)return;
+  setEstado("Reconectando…");
+  net.tmr=setTimeout(()=>{net.tmr=null;entrarSala(net.code,net.nome,true)},3000);
+}
+function entrarSala(code,nome,auto){
+  netLimpa();
+  net.role="conv";window.__conv=true;net.code=code;net.nome=nome;net.got=false;
+  if(!auto){net.ever=false;net.lastN=null}
+  netSave();aplicaRole();
+  setEstado("Conectando…");
+  loadPeerJS().then(()=>{
+    net.h=BackPeer.join(code,{
+      onOpen(conn){net.conn=conn;net.ever=true;setEstado("Conectado");conn.send({t:"hi",nome})},
+      onData:recebe,
+      onClose(){net.conn=null;reconecta()},
+      onErr(t){
+        if(net.role!=="conv")return;
+        if(t==="peer-unavailable"&&!net.ever&&!auto){sairSala("Sala não encontrada. Confira o código.");return}
+        reconecta();
+      }
+    });
+  }).catch(()=>{if(auto)reconecta();else sairSala("Sem internet para entrar na sala.")});
+}
+function sairSala(msg){
+  const era=net.role;
+  netLimpa();net.role="solo";net.code="";netSave();
+  try{if(msg)sessionStorage.setItem("zb_msg",msg)}catch(e){}
+  if(era==="conv"){location.reload();return}
+  aplicaRole();
+  if(msg)$("grupoMsg").textContent=msg;
+}
+$("grupoEntrar").onclick=()=>{
+  const code=$("grupoCod").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(code.length!==5){$("grupoMsg").textContent="O código tem 5 letras ou números.";return}
+  const nome=limpaNome($("grupoNome").value);
+  try{localStorage.setItem("zb_nome",nome)}catch(e){}
+  $("grupoMsg").textContent="";
+  entrarSala(code,nome,false);
+};
+let descArm=null;
+$("salaDesc").onclick=()=>{
+  if(!descArm){
+    $("salaDesc").textContent="Tocar de novo para desconectar todos";
+    descArm=setTimeout(()=>{descArm=null;$("salaDesc").textContent="Desconectar todos"},3500);
+    return;
+  }
+  clearTimeout(descArm);descArm=null;$("salaDesc").textContent="Desconectar todos";
+  desconectarTodos();
+};
+$("salaSair").onclick=()=>sairSala();
+try{net.perm=localStorage.getItem("zb_perm")!=="0"}catch(e){}
+$("permSort").checked=net.perm;
+$("permSort").onchange=()=>{net.perm=$("permSort").checked;try{localStorage.setItem("zb_perm",net.perm?"1":"0")}catch(e){}publica()};
+function pedeSorteio(k){
+  if(!net.conn)return;
+  net.conn.send({t:"draw",k});
+  ["jogPorta","jogObj"].forEach(i=>$(i).disabled=true);
+  setTimeout(()=>["jogPorta","jogObj"].forEach(i=>$(i).disabled=false),800);
+}
+$("jogPorta").onclick=()=>pedeSorteio("p");
+$("jogObj").onclick=()=>pedeSorteio("o");
+function netBoot(){
+  if(JOGADOR){jogo=null;ativo=null}
+  let sv=null;try{sv=JSON.parse(localStorage.getItem(NET_KEY)||"null")}catch(e){}
+  try{const m=sessionStorage.getItem("zb_msg");if(m){$("grupoMsg").textContent=m;sessionStorage.removeItem("zb_msg")}}catch(e){}
+  try{$("grupoNome").value=localStorage.getItem("zb_nome")||""}catch(e){}
+  if(sv&&sv.role==="conv"&&sv.code){jogo=null;ativo=null;entrarSala(sv.code,limpaNome(sv.nome),true)}
+  else if(sv&&sv.role==="host"&&sv.code&&!JOGADOR){criarSala(sv.code)}
+  else aplicaRole();
+}
+netBoot();
+
+desenharAtivo();
+aba("inicio");
+</script>
+</body>
+</html>
