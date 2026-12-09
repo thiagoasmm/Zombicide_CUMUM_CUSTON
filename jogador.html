@@ -79,6 +79,15 @@ table.t td.o{font-family:var(--display);font-size:20px;color:var(--muted);width:
 .checks{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
 .checks label,.check{display:flex;gap:10px;align-items:center;min-height:44px}
 .checks input,.check input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+.fil{margin:2px 0 10px;flex-wrap:wrap}
+.fil button{flex:1 1 auto;min-height:40px;font-size:14px;padding:0 10px;letter-spacing:.03em;text-transform:uppercase}
+.acc{display:flex;flex-direction:column;gap:6px}
+.acc .it{border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.acc .hd{display:flex;gap:10px;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:8px 12px;background:none;border:0;color:var(--ink);font-family:var(--display);font-size:19px;text-transform:uppercase;text-align:left;cursor:pointer}
+.acc .hd .ch{margin-left:auto;transition:transform .15s;color:var(--muted)}
+.acc .hd[aria-expanded="true"] .ch{transform:rotate(90deg)}
+.acc .it p{margin:0;padding:0 12px 12px;font-size:16px}
+.acc .it .tag{font-family:var(--body);font-size:12px}
 .defs{display:flex;flex-direction:column;gap:12px}
 .defs h4{margin:0;font-family:var(--display);text-transform:uppercase;font-size:20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .defs p{margin:2px 0 0}
@@ -267,7 +276,7 @@ html[data-net="conv"] .dial{pointer-events:none}
       <div class="seg" id="segJog" role="group" aria-label="Número de jogadores"></div>
       <table class="t" id="tabConv"></table>
     </div>
-    <div class="card"><h3>Ações</h3><div class="defs" id="tabAcoes"></div></div>
+    <div class="card"><h3>Ações</h3><div class="seg fil" id="filAcoes" role="group" aria-label="Filtrar ações"></div><div class="acc" id="tabAcoes"></div></div>
     <div class="card"><h3>Regras de ação</h3><div class="defs" id="tabRegras"></div></div>
     <div class="card"><h3>Zumbis</h3><div class="defs" id="tabZumbis"></div></div>
     <div class="card"><h3>Abominações</h3><div class="defs" id="tabAbom"></div></div>
@@ -584,7 +593,18 @@ function desenharTabelas(){
 }
 $("segJog").onclick=e=>{const b=e.target.closest("button");if(!b)return;nJog=+b.dataset.n;store.set("zb_njog",nJog);desenharTabelas()};
 desenharTabelas();
-$("tabAcoes").innerHTML=ACOES.map(a=>`<div><h4>${esc(a[0])}<span class="tag t-${a[1]}">${esc(a[1])}</span></h4><p>${esc(a[2])}</p></div>`).join("");
+let filA="TODAS";
+function desenhaAcoes(){
+  const T=["TODAS","MOVIMENTAR","INTERAGIR","ATIRAR","PASSIVA"];
+  $("filAcoes").innerHTML=T.map(t=>`<button data-f="${t}" aria-pressed="${t===filA}">${t==="TODAS"?"Todas":t[0]+t.slice(1).toLowerCase()}</button>`).join("");
+  $("tabAcoes").innerHTML=ACOES.map((a,i)=>[a,i]).filter(([a])=>filA==="TODAS"||a[1]===filA).map(([a,i])=>`<div class="it"><button class="hd" aria-expanded="${abertas.has(i)}" data-i="${i}"><span>${esc(a[0])}</span><span class="tag t-${a[1]}">${esc(a[1])}</span><span class="ch">▸</span></button><p ${abertas.has(i)?"":"hidden"}>${esc(a[2])}</p></div>`).join("");
+}
+const abertas=new Set();
+$("filAcoes").onclick=e=>{const b=e.target.closest("button");if(!b)return;filA=b.dataset.f;desenhaAcoes()};
+$("tabAcoes").onclick=e=>{const b=e.target.closest(".hd");if(!b)return;const i=+b.dataset.i;const p=b.nextElementSibling;
+  if(abertas.has(i))abertas.delete(i);else abertas.add(i);
+  b.setAttribute("aria-expanded",abertas.has(i));p.hidden=!abertas.has(i)};
+desenhaAcoes();
 const defs=l=>l.map(r=>`<div><h4>${esc(r[0])}</h4><p>${esc(r[1])}</p></div>`).join("");
 $("tabRegras").innerHTML=defs(REGRAS);$("tabBichos").innerHTML=defs(BICHOS);$("tabZumbis").innerHTML=defs(ZUMBIS);$("tabAbom").innerHTML=defs(ABOM);
 /* ---------- popup do evento ativo ---------- */
