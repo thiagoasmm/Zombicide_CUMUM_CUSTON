@@ -569,22 +569,23 @@ const REGRAS=[
 const ZUMBIS=[
 ["Andarilho","1 ação. 1 ferida. Morre com dano 1. 1 PA. Lento e só perigoso em grupo."],
 ["Alpha","2 ações. 1 ferida. Precisa de dano 2. 2 PA. Rápido e furioso, ataca duas vezes ou ataca e se move."],
-["Abominação","Não morre com ataque comum de dano 2: só por ataque concentrado ou explosivos. Quando morre, sai do jogo. Cada abominação só entra uma vez por missão."]];
+["Abominação","Não morre com ataque comum de dano 2: só por ataque concentrado ou explosivos (ou pela regra do próprio tipo). Quando morre, sai do jogo. Cada abominação só entra uma vez por missão. Dá 5 PA para todos os sobreviventes."]];
 const ABOM=[
-["Valentine","3 ações. 1 ferida por ataque. Morre com dano 4. 5 PA para todos os sobreviventes. O tigre zumbi."],
-["Rainha","1 ação. 2 feridas. Morre com dano 5. 5 PA para todos. Quando morre, se a ficha de spawn do Zeus ainda estiver no tabuleiro, ela vira o Zeus."],
-["Zeus","1 ação. 2 feridas. Morre com dano 6. 5 PA para todos. Só 1 versão de Zeus por missão e qualquer carta que fale de Zeus vale para ela."],
-["Zeus de capacete","1 ação. 2 feridas. Não sofre dano. Se for atingido por explosivo, troque pela carta do Zeus normal e deixe a miniatura. 5 PA para todos."],
-["Zeus montado","2 ações. 2 feridas. Morre com dano 6. 5 PA para todos."]];
+["Tipo A1","1 ação. 2 feridas. Morre com dano 6. 5 PA para todos."],
+["Tipo A2","1 ação. 2 feridas. Só sofre dano se for alvo de um explosivo. Quando isso acontece, faça a entrada de uma abominação tipo A1 no mesmo local. 5 PA para todos."],
+["Tipo A3","2 ações. 2 feridas. Morre com dano 6. 5 PA para todos."],
+["Tipo B","1 ação. 2 feridas. Morre com dano 5. Quando é eliminada, faça a entrada de uma abominação tipo A no mesmo local ou na entrada mais próxima. 5 PA para todos."],
+["Tipo C","3 ações. 1 ferida. Morre com dano 4. 5 PA para todos."],
+["Tipo D","2 ações. 1 ferida. Morre com dano 5. 5 PA para todos."],
+["Tipo E","1 ação. 2 feridas. Só morre com molotov. 5 PA para todos."]];
 const BICHOS=[
 ["Cão zumbi","3 ações por turno, podendo atacar repetidamente."],
 ["Corvos","Voam até 3 zonas e ignoram obstáculos."],
-["Ratos","Rascunho: aparecem em bando perto de esgoto. Chegam numa zona junto com a carta de entrada e se espalham. Um ataque corpo a corpo elimina um por acerto, sem precisar de dano especial. Confirme os números."],
 ["Tóxicos","Causam 1 ferida em quem os elimina na mesma zona."],
-["Berzerks","Rascunho: perto de lugar violento. Ficam furiosos, com 2 ações como o Alpha, mas morrem com dano 1. Confirme."],
-["Esfoladores","Rascunho: perto de um Ponto Zero. Corpos já baleados e resistentes: troque andarilhos e corredores por eles (evento Tiro ao alvo). Confirme a resistência."],
-["Carnissal","Rascunho: especial. Confirme as regras."],
-["Mutante","Rascunho: comum. Confirme as regras."]];
+["Ratos","Tipo andarilho. 1 ativação, movimento 3, causa 1 ferida. Sempre que sobrar um vivo no início da fase de zumbis, complete a zona dele com ratos até ficar com cinco."],
+["Carniçal","Tipo andarilho. 1 ativação, movimento 2, causa 1 ferida. Cada vez que é atacado, coloque um token de dano na zona dele. Com 5 tokens, é eliminado do tabuleiro. Se chegar à fase de zumbis, retire os tokens. Quando entra e já há um no tabuleiro, ative uma segunda vez."],
+["Perseguidor","Tipo andarilho. Entra 1. Causa 2 de dano. Quando ataca e acerta, coloque um token de acerto; com dez, elimina o alvo. Se ainda estiver vivo na fase de zumbis, retire os tokens. Quando atacado, move uma zona na direção do alvo; se já estiver na zona, faz um ataque. 2 PA. Confira o texto da carta, está meio truncado."],
+["Mutante","Se um andarilho mutante está em jogo, troque por uma abominação mutante. Se a abominação mutante já está em jogo, ela ganha uma ativação. Se nenhum dos dois está em campo, coloque um andarilho mutante."]];
 let nJog=+store.get("zb_njog",4)||4;
 function desenharTabelas(){
   $("segJog").innerHTML=[1,2,3,4,5,6].map(n=>`<button data-n="${n}" aria-pressed="${n===nJog}">${n}</button>`).join("");
