@@ -1410,7 +1410,8 @@ $("okFase").onclick=()=>{
       if(!ativo)aviso=(aviso?aviso+" ":"")+`O evento ${t} terminou.`;
     }
   }
-  if(jogo.fase===1){tocaFase();setTimeout(tocaZumbi,900)}
+  tocaFase();
+  if(jogo.fase===1)setTimeout(tocaZumbi,900);
   guardar();renderHome();
 };
 $("voltarFase").onclick=()=>{
@@ -1613,7 +1614,7 @@ function aplicaEstado(s){
   const j=s.jogo;
   jogo=j&&typeof j==="object"?{rodada:ni(j.rodada,1,999),fase:j.fase===1?1:0,hora:ni(j.hora,0,23),relogio:!!j.relogio,jog:ni(j.jog,1,6),ord:Array.isArray(j.ord)&&j.ord.length?j.ord.slice(0,6).map(x=>limpaNome(x)):null,pri:ni(j.pri,0,5),vez:j.vez==null?null:ni(j.vez,0,5),mc:!!j.mc,pc:Array.isArray(j.pc)?j.pc.slice(0,6).map(x=>ni(x,1,6)):null}:null;
   const chaveF=jogo?jogo.rodada*2+jogo.fase:null;
-  if(chaveF!==null&&net.lastF!=null&&chaveF>net.lastF&&net.got&&s.som!==false){if(jogo&&jogo.fase===1){tocaFase();setTimeout(tocaZumbi,900)}}
+  if(chaveF!==null&&net.lastF!=null&&chaveF>net.lastF&&net.got&&s.som!==false){tocaFase();if(jogo&&jogo.fase===1)setTimeout(tocaZumbi,900)}
   const dia=jogo&&jogo.relogio?horaDia(jogo.hora):null;
   if(dia!==null&&net.lastD!=null&&dia!==net.lastD&&net.got&&s.som!==false)setTimeout(dia?tocaDia:tocaNoite,net.lastF!=null&&chaveF>net.lastF?1300:0);
   if(jogo&&net.lastF==null&&net.got&&s.som!==false)tocaInicio();
