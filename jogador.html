@@ -171,6 +171,12 @@ html[data-net="conv"] .dial{pointer-events:none}
         <button class="btn alt small so-conv" id="salaSair">Sair da sala</button>
       </div>
     </div>
+    <div class="card" id="somCard">
+      <h3>Som</h3>
+      <button class="btn alt small" id="somBtn" aria-pressed="false">Ativar som</button>
+      <label class="check so-host"><input type="checkbox" id="somJog" checked> Tocar também nos celulares dos jogadores</label>
+      <p class="note">Toque uma vez para liberar o som neste celular. Ele toca quando uma porta é aberta.</p>
+    </div>
     <div class="card so-conv" id="esperaCard" hidden><h3>Aguardando o mestre</h3><p class="quote">A partida ainda não começou. Quando o mestre iniciar, a rodada aparece aqui.</p></div>
     <div id="inicioSetup" class="no-conv">
       <div class="card">
@@ -348,7 +354,7 @@ const OBJ_PADRAO = [];
 
 /* ---------- sala: estado ---------- */
 const JOGADOR=true;
-let net={role:"solo",code:"",nome:"",h:null,conns:new Set(),conn:null,pub:null,perm:true,permG:true,quem:null,jog:[],got:false,lastN:null,tmr:null,tries:0,ever:false,estado:""};
+let net={role:"solo",code:"",nome:"",h:null,conns:new Set(),conn:null,pub:null,perm:true,permG:true,quem:null,jog:[],got:false,somHost:true,lastI:null,lastN:null,tmr:null,tries:0,ever:false,estado:""};
 try{window.__conv=(JSON.parse(localStorage.getItem("zb_net")||"null")||{}).role==="conv"}catch(e){window.__conv=false}
 /* ---------- armazenamento leve ---------- */
 const store={
@@ -379,6 +385,52 @@ function aba(n){
 }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>aba(b.dataset.tab));
 
+/* ---------- som ---------- */
+const SOM_PORTA="";
+let somLig=false;try{somLig=localStorage.getItem("zb_som")==="1"}catch(e){}
+let ac=null,audPorta=null;
+function acx(){
+  if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(C){try{ac=new C()}catch(e){}}}
+  if(ac&&ac.state==="suspended"){try{ac.resume()}catch(e){}}
+  return ac;
+}
+function sintPorta(){
+  const a=acx();if(!a)return;
+  const t=a.currentTime,o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();
+  o.type="sawtooth";o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(380,t+0.7);
+  f.type="bandpass";f.frequency.value=900;f.Q.value=3;
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.25,t+0.08);g.gain.exponentialRampToValueAtTime(0.0001,t+0.8);
+  o.connect(f);f.connect(g);g.connect(a.destination);o.start(t);o.stop(t+0.85);
+}
+function tocaPorta(){
+  if(!somLig)return;
+  if(SOM_PORTA.length>40){
+    try{
+      if(!audPorta)audPorta=new Audio(SOM_PORTA);
+      audPorta.currentTime=0;
+      const p=audPorta.play();
+      if(p&&p.catch)p.catch(sintPorta);
+      return;
+    }catch(e){}
+  }
+  sintPorta();
+}
+function desenhaSom(){
+  const b=$("somBtn");
+  b.textContent=somLig?"Som ligado (toque para desligar)":"Ativar som";
+  b.setAttribute("aria-pressed",somLig?"true":"false");
+}
+$("somBtn").onclick=()=>{
+  somLig=!somLig;
+  try{localStorage.setItem("zb_som",somLig?"1":"0")}catch(e){}
+  desenhaSom();
+  if(somLig){acx();tocaPorta()}
+};
+desenhaSom();
+
+let somJog=true;try{somJog=localStorage.getItem("zb_somj")!=="0"}catch(e){}
+$("somJog").checked=somJog;
+$("somJog").onchange=()=>{somJog=$("somJog").checked;try{localStorage.setItem("zb_somj",somJog?"1":"0")}catch(e){}if(typeof publica==="function")publica()};
 /* ---------- porta ---------- */
 function htmlPorta(e){
   const tag=e[3]==="f"?'<div class="tag">Fantasia</div>':e[3]==="m"?'<div class="tag">Regra padrão</div>':"";
@@ -393,7 +445,7 @@ function sortearPorta(){
   do{e=PORTA[rnd(20)]}while(e[3]==="f"&&!incluirFantasia);
   return e;
 }
-function rolarPorta(){cartaPorta(sortearPorta())}
+function rolarPorta(){cartaPorta(sortearPorta());tocaPorta()}
 $("portaLista").innerHTML=PORTA.map(e=>`<li tabindex="0" role="button" data-n="${e[0]}"><b>${e[0]}</b>${esc(e[1])}<span class="t">${e[3]==="f"?"fantasia":""}</span></li>`).join("");
 $("portaLista").onclick=ev=>{const li=ev.target.closest("li");if(li)cartaPorta(PORTA[li.dataset.n-1])};
 $("rolarPorta").onclick=rolarPorta;
@@ -780,6 +832,7 @@ $("horaMais").onclick=()=>jogo&&mudaHora((jogo.hora+1)%24);
 $("homePorta").onclick=()=>{
   const e=sortearPorta();
   empurra({k:"p",e:[e[0],e[1],e[2],e[3]]});
+  tocaPorta();
   $("homeCard").innerHTML='<div class="tag">Porta</div>'+htmlPorta(e);
   $("homeAtivar").hidden=true;
 };
@@ -821,7 +874,7 @@ const limpaNome=t=>String(t||"").replace(/[\u0000-\u001f<>]/g,"").trim().slice(0
 const limpaPorta=e=>{e=Array.isArray(e)?e:[];return[ni(e[0],1,20),String(e[1]||"").slice(0,120),String(e[2]||"").slice(0,600),e[3]==="f"||e[3]==="m"?e[3]:"n"]};
 const limpaObj=o=>({titulo:String(o.titulo||"").slice(0,120),tipo:o.tipo?String(o.tipo).slice(0,30):"",rodadas:ni(o.rodadas,0,99),d6:!!o.d6,ast:!!o.ast,citacao:o.citacao?String(o.citacao).slice(0,300):"",texto:String(o.texto||"").slice(0,1000),conferir:!!o.conferir,rascunho:!!o.rascunho});
 let ultimaCarta=null;
-function empurra(c){ultimaCarta=c;net.pub=[{...c,q:net.quem||"Mestre"}].concat(net.pub||[]).slice(0,6);publica()}
+function empurra(c){ultimaCarta=c;net.pub=[{...c,i:Date.now().toString(36),q:net.quem||"Mestre"}].concat(net.pub||[]).slice(0,6);publica()}
 const fimLabel=()=>net.role==="host"?"Nova partida":"Encerrar partida";
 const fimConf=()=>net.role==="host"?"Tocar de novo para nova partida":"Tocar de novo para encerrar";
 function netSave(){try{if(net.role==="solo")localStorage.removeItem(NET_KEY);else localStorage.setItem(NET_KEY,JSON.stringify({role:net.role,code:net.code,nome:net.nome}))}catch(e){}}
@@ -890,7 +943,7 @@ function renderSala(){
 /* mestre */
 function publica(){
   if(net.role!=="host")return;
-  const m={t:"st",s:{jogo,ativo,off:conf.off,amarelo:conf.amarelo,pres:conf.pres,nJog,pub:net.pub,perm:net.perm,nTipos:TIPOS.length-conf.off.length,jog:[...net.conns].map(r=>r.nome)}};
+  const m={t:"st",s:{jogo,ativo,off:conf.off,amarelo:conf.amarelo,pres:conf.pres,nJog,pub:net.pub,perm:net.perm,som:somJog,nTipos:TIPOS.length-conf.off.length,jog:[...net.conns].map(r=>r.nome)}};
   net.conns.forEach(r=>{try{r.conn.send(m)}catch(e){}});
   renderSala();
 }
@@ -964,6 +1017,7 @@ function aplicaEstado(s){
   net.nTipos=ni(s.nTipos,0,99);
   net.jog=Array.isArray(s.jog)?s.jog.slice(0,12).map(x=>String(x).slice(0,20)):[];
   net.permG=s.perm!==false;
+  net.somHost=s.som!==false;
   $("jogBtns").hidden=!net.permG||!jogo;
   const pc=$("pubCard"),lista=Array.isArray(s.pub)?s.pub.slice(0,6):[];
   pc.innerHTML=lista.map(c=>{
@@ -974,6 +1028,11 @@ function aplicaEstado(s){
     return"";
   }).join("");
   pc.hidden=!lista.length;
+  const topo=lista[0];
+  if(topo&&topo.k==="p"&&topo.i&&topo.i!==net.lastI){
+    if(net.got&&net.somHost)tocaPorta();
+    net.lastI=topo.i;
+  }
   desenharAtivo();renderSala();
   if(!ativo)fechaAM();
   else if(net.got&&(!antigo||antigo.titulo!==ativo.titulo))abreAM();
