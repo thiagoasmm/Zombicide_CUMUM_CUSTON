@@ -108,6 +108,8 @@ body{transition:background .6s,color .6s}
 .stripe{height:10px;border-radius:2px;background:repeating-linear-gradient(135deg,var(--accent) 0 12px,#14120e 12px 24px)}
 nav button{font-size:12px;letter-spacing:.02em;padding:16px 1px}
 .btn:disabled,.btn[aria-disabled="true"]{opacity:.4;cursor:default}
+.seg button[aria-disabled="true"]{opacity:.4}
+#musSeg{display:grid;grid-template-columns:1fr 1fr}
 .btn[aria-disabled="true"],.btn[aria-disabled="true"]:active{box-shadow:none;transform:none}
 .btn.danger{background:var(--danger);color:#fff}
 .card.fase{min-height:0}
@@ -187,7 +189,15 @@ html[data-net="conv"] .dial{pointer-events:none}
       <button class="btn alt small" id="somBtn" aria-pressed="false">Ativar som</button>
       <label class="check so-host"><input type="checkbox" id="somJog" checked> Tocar também nos celulares dos jogadores</label>
       <p class="note">Toque uma vez para liberar o som neste celular. Toca ao abrir porta, trocar de fase, pegar objetivo e quando vira dia ou noite.</p>
-      <p class="note">Créditos dos sons (Freesound): "shot and reload" de deathnsorrow (CC0); "flipCard" de Splashdust (CC0); "Rooster, Crowing, A" de InspectorJ (CC BY 4.0, cortado e com ruído reduzido); coruja de gerent; "opening Padlock" de NachtmahrTV (CC0); "jp_tinypadlock01" de JPolito (CC0).</p>
+      <p class="note">Créditos dos sons (Freesound): "shot and reload" de deathnsorrow (CC0); "flipCard" de Splashdust (CC0); "Rooster, Crowing, A" de InspectorJ (CC BY 4.0, cortado e com ruído reduzido); música "Building Tension 2" de AndreyPsyche (CC BY 4.0, cortada para repetir); coruja de gerent; "opening Padlock" de NachtmahrTV (CC0); "jp_tinypadlock01" de JPolito (CC0).</p>
+    </div>
+    <div class="card no-conv" id="musCard" style="min-height:0">
+      <h3>Música</h3>
+      <div class="seg" id="musSeg" role="group" aria-label="Trilha sonora">
+        <button data-m="off" aria-pressed="true">Desligada</button><button data-m="auto" aria-pressed="false">Automática</button><button data-m="tensa" aria-pressed="false">Só tensa</button><button data-m="acao" aria-pressed="false">Só ação</button>
+      </div>
+      <label class="check" style="gap:12px"><span>Volume</span><input type="range" id="musVol" min="0" max="100" value="35" style="flex:1;width:auto;height:auto" aria-label="Volume da música"></label>
+      <p class="note" id="musNota"></p>
     </div>
     <div class="card so-conv" id="esperaCard" hidden><h3>Aguardando o mestre</h3><p class="quote">A partida ainda não começou. Quando o mestre iniciar, a rodada aparece aqui.</p></div>
     <div id="inicioSetup" class="no-conv">
@@ -434,6 +444,7 @@ function sintPorta(){
 const audios={};
 function tocaSrc(k,src,fb){
   if(!somLig)return;
+  duck();
   if(src.length>40){
     try{
       let a=audios[k];if(!a)a=audios[k]=new Audio(src);
@@ -497,6 +508,77 @@ desenhaSom();
 let somJog=true;try{somJog=localStorage.getItem("zb_somj")!=="0"}catch(e){}
 $("somJog").checked=somJog;
 $("somJog").onchange=()=>{somJog=$("somJog").checked;try{localStorage.setItem("zb_somj",somJog?"1":"0")}catch(e){}if(typeof publica==="function")publica()};
+/* ---------- musica ---------- */
+const MUS_TENSA="";
+const MUS_ACAO="";
+let musModo="off",musVol=0.35;
+try{musModo=localStorage.getItem("zb_musm")||"off";const v=parseFloat(localStorage.getItem("zb_musv"));if(v>=0&&v<=1)musVol=v}catch(e){}
+if(!["off","auto","tensa","acao"].includes(musModo))musModo="off";
+const musSrc={t:MUS_TENSA,a:MUS_ACAO};
+const musBuf={},musNo={};let musMaster=null;
+const musTem=k=>!!musSrc[k]&&musSrc[k].length>40;
+const musConv=()=>(typeof net!=="undefined"&&net.role==="conv")||(typeof JOGADOR!=="undefined"&&JOGADOR);
+function musCarrega(k){
+  if(musBuf[k])return Promise.resolve(musBuf[k]);
+  if(!musTem(k))return Promise.resolve(null);
+  const a=acx();if(!a)return Promise.resolve(null);
+  return fetch(musSrc[k]).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>a.decodeAudioData(b,ok,no))).then(buf=>(musBuf[k]=buf)).catch(()=>null);
+}
+function musAlvo(){
+  if(musModo==="off")return null;
+  let k=musModo==="tensa"?"t":musModo==="acao"?"a":(typeof jogo!=="undefined"&&jogo&&jogo.fase===1?"a":"t");
+  if(!musTem(k))k=musTem("t")?"t":null;
+  return k;
+}
+async function musAplica(){
+  if(musConv())return;
+  if(musModo==="off"&&!musMaster)return;
+  const a=acx();if(!a)return;
+  const alvo=musAlvo();
+  if(!musMaster){musMaster=a.createGain();musMaster.gain.value=musVol;musMaster.connect(a.destination)}
+  const t=a.currentTime;
+  for(const k of ["t","a"]){
+    const n=musNo[k];
+    if(k!==alvo&&n){n.g.gain.cancelScheduledValues(t);n.g.gain.setTargetAtTime(0,t,0.5);const s=n.s;delete musNo[k];setTimeout(()=>{try{s.stop()}catch(e){}},2500)}
+  }
+  if(alvo&&!musNo[alvo]){
+    const buf=await musCarrega(alvo);if(!buf)return;
+    if(musAlvo()!==alvo||musNo[alvo])return;
+    const s=a.createBufferSource(),g=a.createGain();
+    s.buffer=buf;s.loop=true;g.gain.value=0;s.connect(g);g.connect(musMaster);s.start();
+    g.gain.setTargetAtTime(1,a.currentTime,0.6);
+    musNo[alvo]={s,g};
+  }
+}
+function duck(){
+  if(!musMaster||!ac)return;
+  const t=ac.currentTime;
+  musMaster.gain.cancelScheduledValues(t);
+  musMaster.gain.setTargetAtTime(musVol*0.3,t,0.05);
+  musMaster.gain.setTargetAtTime(musVol,t+1.3,0.4);
+}
+function desenhaMus(){
+  $("musSeg").querySelectorAll("button").forEach(b=>{
+    const m=b.dataset.m;
+    b.setAttribute("aria-pressed",m===musModo?"true":"false");
+    if(m==="acao")b.setAttribute("aria-disabled",musTem("a")?"false":"true");
+  });
+  $("musVol").value=Math.round(musVol*100);
+  $("musNota").textContent=musTem("a")?"Automática: tensa na fase dos sobreviventes, ação na fase dos zumbis.":"Falta o arquivo da música de ação. Por enquanto a automática usa só a tensa.";
+}
+$("musSeg").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const m=b.dataset.m;
+  if(m==="acao"&&!musTem("a")){tocaErro();return}
+  musModo=m;try{localStorage.setItem("zb_musm",m)}catch(x){}
+  desenhaMus();musAplica();
+};
+$("musVol").oninput=()=>{
+  musVol=$("musVol").value/100;try{localStorage.setItem("zb_musv",String(musVol))}catch(x){}
+  if(musMaster&&ac)musMaster.gain.setTargetAtTime(musVol,ac.currentTime,0.05);
+};
+document.addEventListener("pointerdown",()=>{if(musModo!=="off")musAplica()});
+desenhaMus();
 /* ---------- porta ---------- */
 function htmlPorta(e){
   const tag=e[3]==="f"?'<div class="tag">Fantasia</div>':e[3]==="m"?'<div class="tag">Regra padrão</div>':"";
@@ -905,6 +987,7 @@ function renderHome(){
   $("regrasNoite").hidden=!noite;
   if(rel){$("horaTxt").textContent=`${fmtH(jogo.hora)} · ${noite?"Noite":"Dia"}`;dialJogo.set(jogo.hora)}
   renderOrd();
+  musAplica();
   $("homeAtivo").textContent=ativo?`Evento ativo: ${ativo.titulo} · ${ativo.rodadas} ${ativo.rodadas===1?"rodada":"rodadas"}`:"Nenhum evento ativo.";
   if(net.role==="host")publica();
 }
