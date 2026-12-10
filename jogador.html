@@ -176,9 +176,17 @@ html[data-net="conv"] .dial{pointer-events:none}
 #musSeg button{font-size:15px;padding-left:4px;padding-right:4px}
 nav{overflow-x:auto;scrollbar-width:none}
 nav::-webkit-scrollbar{display:none}
-nav{padding-left:0;padding-right:0}
-nav button{flex:1 1 auto;min-width:0;padding-left:2px;padding-right:2px;font-size:11px;letter-spacing:0}
+nav button{flex:1 1 auto;min-width:0}
 .credlista{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+nav button{font-size:12px;letter-spacing:.02em;padding-left:4px;padding-right:4px}
+#p-porta:not([hidden])+#p-obj:not([hidden]){margin-top:28px}
+.fold-body .card{min-height:0;border:1px solid var(--line);border-left-width:4px}
+.fold-body .card::before{display:none}
+[data-minhide]{display:none!important}
+#p-inicio.jogando .card h3{cursor:pointer}
+#p-inicio.jogando .card h3::after{content:" ▾";color:var(--muted);font-size:.7em}
+#p-inicio.jogando .card.min h3::after{content:" ▸"}
+#p-inicio.jogando .card.min{min-height:0;padding-top:24px;padding-bottom:14px}
 </style>
 </head>
 <body>
@@ -268,7 +276,7 @@ nav button{flex:1 1 auto;min-width:0;padding-left:2px;padding-right:2px;font-siz
     </div>
     <div id="inicioJogo" hidden style="display:flex;flex-direction:column;gap:16px">
       <div class="card fase" id="faseCard">
-        <div class="rod"><span class="num" id="rodadaN">1</span><span>rodada</span></div>
+        <div class="rod min-keep"><span class="num" id="rodadaN">1</span><span>rodada</span></div>
         <p class="note" id="homeConf" style="margin:0"></p>
         <span class="mus-pill" id="musPill" hidden></span>
         <h3 id="faseNome">Fase dos sobreviventes</h3>
@@ -311,6 +319,7 @@ nav button{flex:1 1 auto;min-width:0;padding-left:2px;padding-right:2px;font-siz
 
   <!-- PORTA -->
   <section class="panel" id="p-porta" role="tabpanel" hidden>
+    <h2>Abrir porta</h2>
     <div class="card" id="portaCard" aria-live="polite"></div>
     <button class="btn" id="rolarPorta">Abrir porta (d20)</button>
     <h2>Tabela completa</h2>
@@ -319,6 +328,7 @@ nav button{flex:1 1 auto;min-width:0;padding-left:2px;padding-right:2px;font-siz
 
   <!-- OBJETIVO -->
   <section class="panel" id="p-obj" role="tabpanel" hidden>
+    <h2>Objetivo</h2>
     <div class="card" id="objCard" aria-live="polite"></div>
     <div class="row">
       <button class="btn" id="sortearObj">Pegar objetivo</button>
@@ -339,15 +349,6 @@ nav button{flex:1 1 auto;min-width:0;padding-left:2px;padding-right:2px;font-siz
     </div>
   </section>
 
-  <!-- ESPECIAIS -->
-  <section class="panel" id="p-esp" role="tabpanel" hidden>
-    <div class="card" id="espCard" aria-live="polite"></div>
-    <button class="btn" id="rolarEsp">Rolar 2 especiais</button>
-    <p class="note" id="espInfo"></p>
-    <p class="note">Sorteia dois tipos diferentes. Toque num tipo da lista para escolher à mão (toque de novo para tirar).</p>
-    <ul class="list" id="espLista"></ul>
-  </section>
-
   <!-- TABELAS -->
   <section class="panel" id="p-tab" role="tabpanel" hidden>
     <div class="card">
@@ -355,6 +356,13 @@ nav button{flex:1 1 auto;min-width:0;padding-left:2px;padding-right:2px;font-siz
       <p class="note">Quantos jogadores? A tabela converte a entrada impressa na carta.</p>
       <div class="seg" id="segJog" role="group" aria-label="Número de jogadores"></div>
       <table class="t" id="tabConv"></table>
+    </div>
+    <div class="card"><h3>Sorteio de zumbis especiais</h3>
+    <div class="card" id="espCard" aria-live="polite"></div>
+    <button class="btn" id="rolarEsp">Rolar 2 especiais</button>
+    <p class="note" id="espInfo"></p>
+    <p class="note">Sorteia dois tipos diferentes. Toque num tipo da lista para escolher à mão (toque de novo para tirar).</p>
+    <ul class="list" id="espLista"></ul>
     </div>
     <div class="card"><h3>Ações</h3><div class="seg fil" id="filAcoes" role="group" aria-label="Filtrar ações"></div><div class="acc" id="tabAcoes"></div></div>
     <div class="card"><h3>Habilidades</h3><input id="habQ" type="search" placeholder="Buscar habilidade ou efeito" aria-label="Buscar habilidade" autocomplete="off"><div class="seg fil" id="filHab" role="group" aria-label="Filtrar por edição"></div><p class="note" id="habN"></p><div class="acc" id="tabHab"></div></div>
@@ -429,10 +437,7 @@ nav button{flex:1 1 auto;min-width:0;padding-left:2px;padding-right:2px;font-siz
 </div>
 <nav role="tablist" aria-label="Seções">
   <button role="tab" data-tab="inicio" aria-selected="true">Início</button>
-  <button role="tab" data-tab="porta" aria-selected="false" class="no-conv">Porta</button>
-  <button role="tab" data-tab="obj" aria-selected="false" class="no-conv">Objetivo</button>
-  <button role="tab" data-tab="esp" aria-selected="false" class="no-conv">Zumbis</button>
-  <button role="tab" data-tab="proc" aria-selected="false" class="no-conv">Busca</button>
+  <button role="tab" data-tab="sorteio" aria-selected="false" class="no-conv">Sorteio manual</button>
   <button role="tab" data-tab="ativo" aria-selected="false" class="no-conv">Ativo</button>
   <button role="tab" data-tab="tab" aria-selected="false">Consultas</button>
   <button role="tab" data-tab="cred" aria-selected="false">Créditos</button>
@@ -470,9 +475,10 @@ const rnd=n=>Math.floor(Math.random()*n);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 /* ---------- abas ---------- */
-const TITULOS={inicio:"Partida",porta:"Porta",obj:"Objetivo",esp:"Especiais",proc:"Procurar",ativo:"Evento ativo",tab:"Consultas",cred:"Créditos"};
+const TITULOS={sorteio:"Sorteio manual",inicio:"Partida",porta:"Porta",obj:"Objetivo",esp:"Especiais",proc:"Procurar",ativo:"Evento ativo",tab:"Consultas",cred:"Créditos"};
 function aba(n){
-  document.querySelectorAll(".panel").forEach(p=>p.hidden=p.id!=="p-"+n);
+  const ids=n==="sorteio"?["p-porta","p-obj"]:["p-"+n];
+  document.querySelectorAll(".panel").forEach(p=>p.hidden=!ids.includes(p.id));
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===n));
   $("titulo").textContent=TITULOS[n];
 }
@@ -677,6 +683,23 @@ $("musVol").oninput=()=>{
 $("musPula").onclick=()=>{if(musCur&&musAtivo())musInicia(musCur.k,2)};
 document.addEventListener("pointerdown",()=>{if(musAtivo())musAplica()});
 desenhaMus();
+/* ---------- quadros minimizaveis (partida em andamento) ---------- */
+function minToggle(c,v){
+  if(v===undefined)v=!c.classList.contains("min");
+  const h=c.querySelector("h3");
+  c.classList.toggle("min",v);
+  [...c.children].forEach(ch=>{
+    if(v){if(ch===h||(h&&ch.contains(h))||ch.classList.contains("min-keep"))return;ch.setAttribute("data-minhide","1")}
+    else ch.removeAttribute("data-minhide");
+  });
+}
+$("p-inicio").addEventListener("click",e=>{
+  if(!$("p-inicio").classList.contains("jogando"))return;
+  const h=e.target.closest("h3");if(!h)return;
+  const c=h.closest(".card");if(!c||!$("p-inicio").contains(c))return;
+  minToggle(c);
+});
+new MutationObserver(()=>{const c=$("homeCard");if(c.classList.contains("min"))minToggle(c,false)}).observe($("homeCard"),{childList:true});
 /* ---------- porta ---------- */
 function htmlPorta(e){
   const tag=e[3]==="f"?'<div class="tag">Fantasia</div>':e[3]==="m"?'<div class="tag">Regra padrão</div>':"";
@@ -888,7 +911,7 @@ const BICHOS=[
 ["Carniçal","Tipo andarilho. 1 ativação, movimento 2, causa 1 ferida. Cada vez que é atacado, coloque um token de dano na zona dele. Com 5 tokens, é eliminado do tabuleiro. Se chegar à fase de zumbis, retire os tokens. Quando entra e já há um no tabuleiro, ative uma segunda vez."],
 ["Perseguidor","Tipo andarilho. Entra 1. Causa 2 de dano. Quando ataca e acerta, coloque um token de acerto; com dez, elimina o alvo. Se ainda estiver vivo na fase de zumbis, retire os tokens. Quando atacado, move uma zona na direção do alvo; se já estiver na zona, faz um ataque. 2 PA. Confira o texto da carta, está meio truncado."],
 ["Mutante","Se um andarilho mutante está em jogo, troque por uma abominação mutante. Se a abominação mutante já está em jogo, ela ganha uma ativação. Se nenhum dos dois está em campo, coloque um andarilho mutante."]];
-let nJog=+store.get("zb_njog",4)||4;
+let nJog=+store.get("zb_njog2",6)||6;
 function tabEntrada(n){return '<tr><th>Carta</th><th></th><th style="text-align:center">Colocar</th></tr>'+CONV.map((r,i)=>`<tr><td class="o">${i+1}</td><td>→</td><td class="n">${r[n-1]}</td></tr>`).join("")}
 function renderEntrada(){
   const ns=nJog;
@@ -903,7 +926,7 @@ function desenharTabelas(){
     +CONV.map((r,i)=>`<tr><td class="o">${i+1}</td><td>→</td><td class="n">${r[nJog-1]}</td></tr>`).join("");
   renderEntrada();
 }
-$("segJog").onclick=e=>{const b=e.target.closest("button");if(!b)return;nJog=+b.dataset.n;store.set("zb_njog",nJog);desenharTabelas()};
+$("segJog").onclick=e=>{const b=e.target.closest("button");if(!b)return;nJog=+b.dataset.n;store.set("zb_njog2",nJog);desenharTabelas()};
 desenharTabelas();
 let filA="TODAS";
 function desenhaAcoes(){
@@ -1049,7 +1072,7 @@ function renderSetupConf(){
   $("bAmarelo").checked=conf.amarelo;$("bPres").checked=conf.pres;
 }
 function salvaConf(){store.set("zb_conf2",conf);infoEsp()}
-$("segJogSetup").onclick=e=>{const b=e.target.closest("button");if(!b)return;nJog=+b.dataset.n;store.set("zb_njog",nJog);desenharTabelas();renderSetupConf()};
+$("segJogSetup").onclick=e=>{const b=e.target.closest("button");if(!b)return;nJog=+b.dataset.n;store.set("zb_njog2",nJog);desenharTabelas();renderSetupConf()};
 $("tiposSetup").onchange=e=>{
   const t=TIPOS[+e.target.dataset.t];
   conf.off=e.target.checked?conf.off.filter(x=>x!==t):[...conf.off,t];salvaConf();
@@ -1072,6 +1095,8 @@ const dialJogo=makeDial($("dialJogo"),h=>mudaHora(h));
 function renderHome(){
   const on=!!jogo,cv=net.role==="conv"||JOGADOR;
   $("inicioSetup").hidden=on||cv;$("inicioJogo").hidden=!on;$("esperaCard").hidden=!(cv&&!on);
+  $("p-inicio").classList.toggle("jogando",on);
+  if(!on)document.querySelectorAll("#p-inicio .min").forEach(c=>minToggle(c,false));
   document.documentElement.dataset.tempo=on&&jogo.relogio?(horaDia(jogo.hora)?"dia":"noite"):"";
   if(!on){
     if(cv)return;
@@ -1173,6 +1198,7 @@ $("fimJogo").onclick=()=>{
   }
   clearTimeout(fimArm);fimArm=null;$("fimJogo").textContent=fimLabel();
   jogo=null;hist=[];aviso="";guardar();net.pub=null;ultimaCarta=null;
+  nJog=6;store.set("zb_njog2",6);
   ativo=null;store.set("zb_ativo",null);
   $("homeCard").innerHTML='<h3>Pronto para jogar</h3><p class="quote">Toque em “Abrir porta” ou “Pegar objetivo”. A carta aparece aqui.</p>';
   $("homeAtivar").hidden=true;
