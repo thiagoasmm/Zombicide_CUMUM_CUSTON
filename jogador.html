@@ -226,6 +226,9 @@ body.treme{animation:tremer .5s linear}
 #optToggle{width:100%}
 .resumo{margin:0;text-align:center;color:var(--muted)}
 #inicioSetup:not([hidden]){display:flex;flex-direction:column;gap:16px}
+.ord li.fez{opacity:.55}
+.ord li.fez .tok{background:transparent;border:1px solid var(--muted);color:var(--muted)}
+.ord li .ok{color:var(--accent);font-weight:700}
 </style>
 </head>
 <body>
@@ -1181,7 +1184,7 @@ function renderOrd(){
     return;
   }
   const seq=o.map((_,k)=>{const q=(p+k)%n,c=jogo.pc&&jogo.pc[q];return o[q]+(c?` · ${c} ${c===1?"personagem":"personagens"}`:"")});
-  $("ordLista").innerHTML='<ol class="ord">'+seq.map((x,k)=>{const q=(p+k)%n;return `<li class="${k?"":"pri"}${q===v?" vez":""}" data-q="${q}"><span class="tok">${k?k+1:"★"}</span>${esc(x)}${q===v?" ▶":""}</li>`}).join("")+'</ol><p class="note">★ é o token de primeiro jogador e passa para o próximo ao fechar a rodada. ▶ é a vez de jogar.'+(conv?"":" Toque num nome para marcar a vez.")+'</p>';
+  $("ordLista").innerHTML='<ol class="ord">'+seq.map((x,k)=>{const q=(p+k)%n,fez=jogo.fase===1||k<((v-p+n)%n);return `<li class="${k?"":"pri"}${q===v?" vez":""}${fez?" fez":""}" data-q="${q}"><span class="tok">${k?k+1:"★"}</span>${esc(x)}${q===v?" ▶":""}${fez?' <span class="ok" aria-label="já jogou">✓</span>':""}</li>`}).join("")+'</ol><p class="note">★ é o token de primeiro jogador e passa para o próximo ao fechar a rodada. ▶ é a vez de jogar e ✓ marca quem já jogou.'+(conv?"":" Toque num nome para marcar a vez.")+'</p>';
   $("ordBtns").innerHTML=`<button class="btn small" data-a="vez" aria-disabled="${jogo.fase!==0}">Terminei a vez</button>`+'<button class="btn alt small" data-a="pass">Passar token</button><button class="btn alt small" data-a="ed">Editar nomes</button><button class="btn alt small" data-a="off">Desativar</button>';
 }
 function terminouVez(){
