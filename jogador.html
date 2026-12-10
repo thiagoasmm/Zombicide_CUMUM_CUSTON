@@ -321,6 +321,7 @@ nav button[data-tab=sorteio]{white-space:normal;line-height:1.1}
         <h3>Primeiro jogador<span id="ordNome"></span></h3>
         <div id="ordLista"></div>
         <div class="row no-conv" id="ordBtns"></div>
+        <div class="row so-conv" id="ordJog" hidden><button class="btn" id="jogTermina">Terminei a vez</button></div>
       </div>
       <div class="card noite" id="regrasNoite" hidden>
         <h3>Regras noturnas</h3>
@@ -1081,6 +1082,7 @@ function renderOrd(){
   c.hidden=!jogo||(!o&&conv);
   if(c.hidden)return;
   if(!o){
+    $("ordJog").hidden=true;
     $("ordNome").textContent="";
     $("ordLista").innerHTML='<p class="note">Opcional: acompanhe quem é o primeiro jogador. O token passa para o próximo a cada rodada.</p>';
     $("ordBtns").innerHTML='<button class="btn alt small" data-a="on">Acompanhar primeiro jogador</button>';
@@ -1089,6 +1091,8 @@ function renderOrd(){
   const n=o.length,p=(((jogo.pri||0)%n)+n)%n;
   const v=jogo.vez==null?p:((jogo.vez%n)+n)%n;
   $("ordNome").textContent=o[p]?" · ★ "+o[p]+(o[v]?"  ▶ "+o[v]:""):"";
+  $("ordJog").hidden=!conv;
+  if(conv){const eu=((typeof net!=="undefined"&&net.nome)||"").trim().toLowerCase(),ie=o.findIndex(x=>String(x).trim().toLowerCase()===eu);bloq($("jogTermina"),!(jogo.fase===0&&(ie<0||ie===v)))}
   if(ordEd&&!conv){
     $("ordLista").innerHTML=o.map((x,i)=>`<input type="text" data-i="${i}" value="${esc(x)}" maxlength="20" aria-label="Nome do jogador ${i+1}" style="margin-bottom:6px">`).join("");
     $("ordBtns").innerHTML='<button class="btn small" data-a="ok">Salvar nomes</button>';
@@ -1096,7 +1100,13 @@ function renderOrd(){
   }
   const seq=o.map((_,k)=>{const q=(p+k)%n,c=jogo.pc&&jogo.pc[q];return o[q]+(c?` · ${c} ${c===1?"personagem":"personagens"}`:"")});
   $("ordLista").innerHTML='<ol class="ord">'+seq.map((x,k)=>{const q=(p+k)%n;return `<li class="${k?"":"pri"}${q===v?" vez":""}" data-q="${q}"><span class="tok">${k?k+1:"★"}</span>${esc(x)}${q===v?" ▶":""}</li>`}).join("")+'</ol><p class="note">★ é o token de primeiro jogador e passa para o próximo ao fechar a rodada. ▶ é a vez de jogar.'+(conv?"":" Toque num nome para marcar a vez.")+'</p>';
-  $("ordBtns").innerHTML='<button class="btn alt small" data-a="pass">Passar token</button><button class="btn alt small" data-a="ed">Editar nomes</button><button class="btn alt small" data-a="off">Desativar</button>';
+  $("ordBtns").innerHTML=`<button class="btn small" data-a="vez" aria-disabled="${jogo.fase!==0}">Terminei a vez</button>`+'<button class="btn alt small" data-a="pass">Passar token</button><button class="btn alt small" data-a="ed">Editar nomes</button><button class="btn alt small" data-a="off">Desativar</button>';
+}
+function terminouVez(){
+  if(!jogo||!Array.isArray(jogo.ord)||!jogo.ord.length||jogo.fase!==0)return;
+  const n=jogo.ord.length,p=(((jogo.pri||0)%n)+n)%n,v=jogo.vez==null?p:((jogo.vez%n)+n)%n;
+  if(((v-p+n)%n)===n-1){$("okFase").onclick();return}
+  pushHist();jogo.vez=(v+1)%n;guardar();renderHome();
 }
 $("ordLista").onclick=e=>{
   const li=e.target.closest("li[data-q]");if(!li||!jogo||!Array.isArray(jogo.ord))return;
@@ -1107,6 +1117,7 @@ $("ordLista").onclick=e=>{
 $("ordBtns").onclick=e=>{
   const b=e.target.closest("button");if(!b||!jogo)return;
   const a=b.dataset.a;
+  if(a==="vez"){if(estaBloq(b)){tocaErro();return}terminouVez();return}
   if(a==="ed"){ordEd=true;renderOrd();return}
   if(a==="ok"){
     pushHist();
@@ -1386,6 +1397,14 @@ function hostConn(conn){
       try{if(d.k==="p")$("homePorta").click();else if(d.k==="o")$("homeObj").click()}finally{net.quem=null}
       return;
     }
+    if(d&&d.t==="fim"){
+      const agora=Date.now();
+      if(!jogo||!Array.isArray(jogo.ord)||!jogo.ord.length||jogo.fase!==0||agora-(rec.ult||0)<700)return;
+      const n=jogo.ord.length,v=jogo.vez==null?(jogo.pri||0)%n:jogo.vez%n,nm=(rec.nome||"").trim().toLowerCase();
+      const meu=jogo.ord.findIndex(x=>String(x).trim().toLowerCase()===nm);
+      if(meu>=0&&meu!==v)return;
+      rec.ult=agora;terminouVez();return;
+    }
     if(d&&d.t==="hi"){
       rec.nome=limpaNome(d.nome);
       net.conns.forEach(o=>{if(o!==rec&&o.nome===rec.nome){net.conns.delete(o);try{o.conn.close()}catch(e){}}});
@@ -1538,6 +1557,11 @@ function pedeSorteio(k){
   ["jogPorta","jogObj"].forEach(i=>bloq($(i),true));
   setTimeout(()=>["jogPorta","jogObj"].forEach(i=>bloq($(i),false)),800);
 }
+$("jogTermina").onclick=()=>{
+  if(!net.conn||estaBloq($("jogTermina"))){tocaErro();return}
+  net.conn.send({t:"fim"});bloq($("jogTermina"),true);
+  setTimeout(()=>{try{renderOrd()}catch(e){}},1500);
+};
 $("jogPorta").onclick=()=>pedeSorteio("p");
 $("jogObj").onclick=()=>pedeSorteio("o");
 function netBoot(){
