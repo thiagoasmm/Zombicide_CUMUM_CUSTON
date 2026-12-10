@@ -596,13 +596,13 @@ function sintPorta(){
 }
 const audios={};
 let ultSom=0;
-function tocaSrc(k,src,fb){
+function tocaSrc(k,src,fb,vol){
   if(!somLig)return;
   if(k!=="c"){ultSom=performance.now();duck()}
   if(src.length>40){
     try{
       let a=audios[k];if(!a)a=audios[k]=new Audio(src);
-      a.currentTime=0;
+      a.currentTime=0;a.volume=vol==null?1:vol;
       const p=a.play();
       if(p&&p.catch)p.catch(fb);
       return;
@@ -669,6 +669,26 @@ const SOM_PIANO="data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2
 const tocaPiano=()=>tocaSrc("pi",SOM_PIANO,sintMorte);
 const tocaGrito=()=>tocaSrc("gr",SOM_GRITO,sintMorte);
 const tocaGameOver=()=>tocaSrc("go",SOM_GAMEOVER,sintErro);
+/* abertura da partida: tiro com eco e piano suave */
+let ecoBuf=null;
+async function tocaEco(){
+  if(!somLig)return;
+  ultSom=performance.now();duck();
+  try{
+    const a=acx();if(!a){tocaFase();return}
+    if(!ecoBuf)ecoBuf=await musDecode(SOM_FASE);
+    const s=a.createBufferSource();s.buffer=ecoBuf;
+    const dry=a.createGain(),dl=a.createDelay(1),fb=a.createGain(),lp=a.createBiquadFilter(),wet=a.createGain();
+    dry.gain.value=0.9;dl.delayTime.value=0.23;fb.gain.value=0.42;wet.gain.value=0.55;lp.type="lowpass";lp.frequency.value=2200;
+    s.connect(dry);dry.connect(a.destination);
+    s.connect(dl);dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(wet);wet.connect(a.destination);
+    s.start();
+  }catch(e){tocaFase()}
+}
+function tocaAbertura(){
+  tocaEco();
+  setTimeout(()=>tocaSrc("pi",SOM_PIANO,sintMorte,0.5),700);
+}
 const SOM_CLIQUE="data:audio/mpeg;base64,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";
 function sintClique(){
   const a=acx();if(!a)return;
@@ -1379,7 +1399,7 @@ $("comecar").onclick=()=>{
   if(mcAtivo()){jogo.mc=true;jogo.pc=pcs.slice()}
   if($("usaOrd").checked){jogo.ord=Array.from({length:nJog},(_,i)=>(ordNomes[i]||"").replace(/[<>]/g,"").trim().slice(0,20)||"Jogador "+(i+1));jogo.pri=0;jogo.vez=0}
   escolhidos=[];mostrarEsp();aplicaBaralhos();
-  tocaInicio();
+  tocaAbertura();
   hist=[];aviso="";guardar();renderHome();
   setTimeout(()=>{try{window.scrollTo({top:0,behavior:"smooth"})}catch(e){window.scrollTo(0,0)}},60);
 };
@@ -1617,7 +1637,7 @@ function aplicaEstado(s){
   if(chaveF!==null&&net.lastF!=null&&chaveF>net.lastF&&net.got&&s.som!==false){tocaFase();if(jogo&&jogo.fase===1)setTimeout(tocaZumbi,900)}
   const dia=jogo&&jogo.relogio?horaDia(jogo.hora):null;
   if(dia!==null&&net.lastD!=null&&dia!==net.lastD&&net.got&&s.som!==false)setTimeout(dia?tocaDia:tocaNoite,net.lastF!=null&&chaveF>net.lastF?1300:0);
-  if(jogo&&net.lastF==null&&net.got&&s.som!==false)tocaInicio();
+  if(jogo&&net.lastF==null&&net.got&&s.som!==false)tocaAbertura();
   if(chaveF===null&&net.lastF!=null&&net.got)efeitoFim(s.som!==false);
   net.lastD=dia;
   net.lastF=chaveF;
