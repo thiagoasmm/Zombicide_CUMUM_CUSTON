@@ -190,6 +190,8 @@ nav button{font-size:12px;letter-spacing:.02em;padding-left:4px;padding-right:4p
 #p-acoes .card{min-height:0}
 nav button{font-size:11px;letter-spacing:0;padding-left:6px;padding-right:6px;white-space:nowrap}
 nav button[data-tab=sorteio]{white-space:normal;line-height:1.1}
+#ordNome{color:var(--accent)}
+#somBox .sw-row .btn{min-height:0}
 </style>
 </head>
 <body>
@@ -224,6 +226,8 @@ nav button[data-tab=sorteio]{white-space:normal;line-height:1.1}
         <label class="sw"><input type="checkbox" id="somMestre" role="switch" aria-label="Som"><span></span></label>
       </div>
       <div class="sombox" id="somBox" hidden>
+        <div class="sw-row"><span>Ouviu o som?</span><button class="btn alt small" id="somTeste" style="width:auto">Testar som</button></div>
+        <p class="note" id="somAviso" hidden></p>
         <div class="sw-row"><span>Efeitos sonoros</span><label class="sw"><input type="checkbox" id="somFx" role="switch" aria-label="Efeitos sonoros" checked><span></span></label></div>
         <div class="sw-row no-conv"><span>Música</span><label class="sw"><input type="checkbox" id="musOn" role="switch" aria-label="Música" checked><span></span></label></div>
         <div id="musCtl" class="no-conv">
@@ -286,13 +290,8 @@ nav button[data-tab=sorteio]{white-space:normal;line-height:1.1}
         <p class="aviso" id="avisoHome" aria-live="polite"></p>
         <div class="row no-conv"><button class="btn" id="okFase">OK</button><button class="btn alt small" id="voltarFase">↶ Voltar</button></div>
       </div>
-      <div class="card" id="entJogo" style="min-height:0" hidden>
-        <h3>Entradas de zumbis</h3>
-        <p class="note">Com menos de 6 jogadores, use esta quantidade no lugar da impressa na carta.</p>
-        <table class="t" id="tabEntJogo"></table>
-      </div>
       <div class="card" id="ordemCard" hidden>
-        <h3>Primeiro jogador</h3>
+        <h3>Primeiro jogador<span id="ordNome"></span></h3>
         <div id="ordLista"></div>
         <div class="row no-conv" id="ordBtns"></div>
       </div>
@@ -315,6 +314,11 @@ nav button[data-tab=sorteio]{white-space:normal;line-height:1.1}
         <div class="dial" id="dialJogo"></div>
         <p class="hora" id="horaTxt"></p>
         <div class="row no-conv"><button class="btn alt small" id="horaMenos">−1 hora</button><button class="btn alt small" id="horaMais">+1 hora</button></div>
+      </div>
+      <div class="card" id="entJogo" style="min-height:0" hidden>
+        <h3>Entradas de zumbis</h3>
+        <p class="note">Com menos de 6 jogadores, use esta quantidade no lugar da impressa na carta.</p>
+        <table class="t" id="tabEntJogo"></table>
       </div>
       <button class="btn alt small no-conv" id="fimJogo">Encerrar partida</button>
     </div>
@@ -579,9 +583,19 @@ function desenhaSom(){
 const salva=(k,v)=>{try{localStorage.setItem(k,v?"1":"0")}catch(e){}};
 $("somMestre").onchange=()=>{
   somOn=$("somMestre").checked;salva("zb_somm",somOn);atualizaLig();desenhaSom();
-  if(somOn){acx();tocaPorta()}
+  if(somOn){acx();tocaPorta();minToggle($("somCard"),false);setTimeout(somAvisoChk,500)}
+  else $("somAviso").hidden=true;
   musAplica();
 };
+function somAvisoChk(){
+  const el=$("somAviso");if(!el)return;
+  let emb=false;try{emb=window.self!==window.top}catch(e){emb=true}
+  const a=somOn?acx():null;
+  const mau=somOn&&(emb||!a||a.state!=="running");
+  el.hidden=!mau;
+  if(mau)el.textContent=emb?"Este app está aberto dentro de outro app (como o Claude), que costuma bloquear o som. Se não tocar, abra o link direto no Chrome ou no Safari.":"O navegador ainda não liberou o som. Toque em “Testar som”.";
+}
+$("somTeste").onclick=()=>{acx();tocaPorta();setTimeout(somAvisoChk,500)};
 $("somFx").onchange=()=>{somFx=$("somFx").checked;salva("zb_somfx",somFx);atualizaLig();if(somFx){acx();tocaPorta()}};
 $("musOn").onchange=()=>{musOn=$("musOn").checked;salva("zb_musl",musOn);desenhaSom();musAplica()};
 desenhaSom();
@@ -1037,11 +1051,13 @@ function renderOrd(){
   c.hidden=!jogo||(!o&&conv);
   if(c.hidden)return;
   if(!o){
+    $("ordNome").textContent="";
     $("ordLista").innerHTML='<p class="note">Opcional: acompanhe quem é o primeiro jogador. O token passa para o próximo a cada rodada.</p>';
     $("ordBtns").innerHTML='<button class="btn alt small" data-a="on">Acompanhar primeiro jogador</button>';
     return;
   }
   const n=o.length,p=(((jogo.pri||0)%n)+n)%n;
+  $("ordNome").textContent=o[p]?" · "+o[p]:"";
   if(ordEd&&!conv){
     $("ordLista").innerHTML=o.map((x,i)=>`<input type="text" data-i="${i}" value="${esc(x)}" maxlength="20" aria-label="Nome do jogador ${i+1}" style="margin-bottom:6px">`).join("");
     $("ordBtns").innerHTML='<button class="btn small" data-a="ok">Salvar nomes</button>';
@@ -1100,7 +1116,9 @@ const dialJogo=makeDial($("dialJogo"),h=>mudaHora(h));
 function renderHome(){
   const on=!!jogo,cv=net.role==="conv"||JOGADOR;
   $("inicioSetup").hidden=on||cv;$("inicioJogo").hidden=!on;$("esperaCard").hidden=!(cv&&!on);
+  const jaJog=$("p-inicio").classList.contains("jogando");
   $("p-inicio").classList.toggle("jogando",on);
+  if(on&&!jaJog)["somCard","entJogo","ordemCard"].forEach(i=>minToggle($(i),true));
   if(!on)document.querySelectorAll("#p-inicio .min").forEach(c=>minToggle(c,false));
   document.documentElement.dataset.tempo=on&&jogo.relogio?(horaDia(jogo.hora)?"dia":"noite"):"";
   if(!on){
