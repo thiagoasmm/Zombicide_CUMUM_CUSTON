@@ -203,6 +203,10 @@ nav button[data-tab=sorteio]{white-space:normal;line-height:1.1}
 #p-inicio.jogando #somCard{order:8}
 #p-inicio.jogando #grupoCard,#p-inicio.jogando #salaCard,#p-inicio.jogando #esperaCard{order:9}
 #p-inicio.jogando #fimJogo{order:10}
+.pcrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
+.pcctl{display:flex;align-items:center;gap:12px}
+.pcctl .btn{width:44px;min-height:40px;padding:0}
+.pcctl .n{min-width:20px;text-align:center;font-size:20px}
 </style>
 </head>
 <body>
@@ -257,6 +261,12 @@ nav button[data-tab=sorteio]{white-space:normal;line-height:1.1}
       <div class="card">
         <h3>Jogadores</h3>
         <div class="seg" id="segJogSetup" role="group" aria-label="Número de jogadores"></div>
+      </div>
+      <div class="card" id="persSetup" style="min-height:0" hidden>
+        <h3>Personagens</h3>
+        <label class="check"><input type="checkbox" id="multiChar"> Jogar com 6 personagens (cada jogador pode ter mais de um)</label>
+        <div id="pcList"></div>
+        <p class="note" id="pcTot"></p>
       </div>
       <div class="card" id="entSetup" style="min-height:0" hidden>
         <h3>Entradas de zumbis</h3>
@@ -950,10 +960,10 @@ const BICHOS=[
 let nJog=+store.get("zb_njog2",6)||6;
 function tabEntrada(n){return '<tr><th>Carta</th><th></th><th style="text-align:center">Colocar</th></tr>'+CONV.map((r,i)=>`<tr><td class="o">${i+1}</td><td>→</td><td class="n">${r[n-1]}</td></tr>`).join("")}
 function renderEntrada(){
-  const ns=nJog;
+  const ns=(nJog<6&&multiChar)?6:nJog;
   $("entSetup").hidden=ns>=6;if(ns<6)$("tabEntSetup").innerHTML=tabEntrada(ns);
   let jg=null;try{jg=jogo}catch(e){}
-  const nj=jg?(jg.jog||nJog):nJog;
+  const nj=jg?(jg.mc?6:(jg.jog||nJog)):nJog;
   $("entJogo").hidden=!jg||nj>=6;if(jg&&nj<6)$("tabEntJogo").innerHTML=tabEntrada(nj);
 }
 function desenharTabelas(){
@@ -1080,7 +1090,7 @@ function renderOrd(){
     $("ordBtns").innerHTML='<button class="btn small" data-a="ok">Salvar nomes</button>';
     return;
   }
-  const seq=o.map((_,k)=>o[(p+k)%n]);
+  const seq=o.map((_,k)=>{const q=(p+k)%n,c=jogo.pc&&jogo.pc[q];return o[q]+(c?` · ${c} ${c===1?"personagem":"personagens"}`:"")});
   $("ordLista").innerHTML='<ol class="ord">'+seq.map((x,k)=>`<li class="${k?"":"pri"}"><span class="tok">${k?k+1:"★"}</span>${esc(x)}</li>`).join("")+'</ol><p class="note">★ é o token de primeiro jogador. Ele passa para o próximo ao fechar a rodada.</p>';
   $("ordBtns").innerHTML='<button class="btn alt small" data-a="pass">Passar token</button><button class="btn alt small" data-a="ed">Editar nomes</button><button class="btn alt small" data-a="off">Desativar</button>';
 }
@@ -1105,6 +1115,7 @@ $("ordBtns").onclick=e=>{
 };
 function renderSetupConf(){
   renderOrdSetup();
+  renderPers();
   $("segJogSetup").innerHTML=[1,2,3,4,5,6].map(n=>`<button data-n="${n}" aria-pressed="${n===nJog}">${n}</button>`).join("");
   $("tiposSetup").innerHTML=TIPOS.map((t,i)=>`<label><input type="checkbox" data-t="${i}" ${conf.off.includes(t)?"":"checked"}> ${esc(t)}</label>`).join("");
   $("bAmarelo").checked=conf.amarelo;$("bPres").checked=conf.pres;
@@ -1148,7 +1159,7 @@ function renderHome(){
   }
   const z=jogo.fase===1;
   $("rodadaN").textContent=jogo.rodada;
-  $("homeConf").textContent=`${jogo.jog||nJog} ${(jogo.jog||nJog)===1?"jogador":"jogadores"} · ${net.role==="conv"?net.nTipos:TIPOS.length-conf.off.length} tipos de zumbi especial`;
+  $("homeConf").textContent=`${jogo.jog||nJog} ${(jogo.jog||nJog)===1?"jogador":"jogadores"}${jogo.mc?" · 6 personagens":""} · ${net.role==="conv"?net.nTipos:TIPOS.length-conf.off.length} tipos de zumbi especial`;
   $("faseNome").textContent=z?"Fase dos zumbis":"Fase dos sobreviventes";
   $("faseGo").classList.toggle("zumbis",z);
   $("okFase").textContent=z?"OK · fechar rodada ▶":"OK · zumbis ▶";
@@ -1171,8 +1182,31 @@ function mudaHora(h){
   const depois=horaDia(h);if(antes&&!depois)tocaNoite();else if(!antes&&depois)tocaDia();
 }
 $("usaRel").onchange=()=>{usaRel=$("usaRel").checked;renderHome()};
+
+/* ---------- personagens por jogador (total sempre 6) ---------- */
+let multiChar=false,pcs=[];
+try{multiChar=localStorage.getItem("zb_mc")==="1";pcs=JSON.parse(localStorage.getItem("zb_pcs")||"[]")}catch(e){}
+const mcAtivo=()=>nJog<6&&multiChar;
+const pcSoma=()=>pcs.reduce((a,b)=>a+b,0);
+function pcSalva(){try{localStorage.setItem("zb_mc",multiChar?"1":"0");localStorage.setItem("zb_pcs",JSON.stringify(pcs))}catch(e){}}
+function renderPers(){
+  $("persSetup").hidden=nJog>=6;
+  if(nJog>=6){bloq($("comecar"),false);return}
+  $("multiChar").checked=multiChar;
+  $("pcList").hidden=!multiChar;$("pcTot").hidden=!multiChar;
+  if(!multiChar){bloq($("comecar"),false);return}
+  if(!Array.isArray(pcs)||pcs.length!==nJog){const b=Math.floor(6/nJog),r=6%nJog;pcs=Array.from({length:nJog},(_,i)=>b+(i<r?1:0));pcSalva()}
+  $("pcList").innerHTML=pcs.map((c,i)=>`<div class="pcrow"><span>${esc((ordNomes[i]||"").trim()||"Jogador "+(i+1))}</span><span class="pcctl"><button class="btn alt small" data-i="${i}" data-d="-1" aria-label="Menos um personagem">−</button><b class="n">${c}</b><button class="btn alt small" data-i="${i}" data-d="1" aria-label="Mais um personagem">+</button></span></div>`).join("");
+  const t=pcSoma();
+  $("pcTot").textContent=t===6?"Total: 6 de 6 personagens.":`Total: ${t} de 6 personagens. A soma precisa ser 6 para começar.`;
+  bloq($("comecar"),t!==6);
+}
+$("multiChar").onchange=()=>{multiChar=$("multiChar").checked;pcSalva();renderPers();desenharTabelas()};
+$("pcList").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;pcs[i]=Math.max(1,Math.min(6,pcs[i]+ +b.dataset.d));pcSalva();renderPers()};
 $("comecar").onclick=()=>{
+  if(mcAtivo()&&pcSoma()!==6){tocaErro();return}
   jogo={rodada:1,fase:0,hora:usaRel?setupHora:7,relogio:usaRel,jog:nJog};
+  if(mcAtivo()){jogo.mc=true;jogo.pc=pcs.slice()}
   if($("usaOrd").checked){jogo.ord=Array.from({length:nJog},(_,i)=>(ordNomes[i]||"").replace(/[<>]/g,"").trim().slice(0,20)||"Jogador "+(i+1));jogo.pri=0}
   escolhidos=[];mostrarEsp();aplicaBaralhos();
   tocaInicio();
@@ -1390,7 +1424,7 @@ function aplicaEstado(s){
   if(!s||typeof s!=="object")return;
   const antigo=ativo;
   const j=s.jogo;
-  jogo=j&&typeof j==="object"?{rodada:ni(j.rodada,1,999),fase:j.fase===1?1:0,hora:ni(j.hora,0,23),relogio:!!j.relogio,jog:ni(j.jog,1,6),ord:Array.isArray(j.ord)&&j.ord.length?j.ord.slice(0,6).map(x=>limpaNome(x)):null,pri:ni(j.pri,0,5)}:null;
+  jogo=j&&typeof j==="object"?{rodada:ni(j.rodada,1,999),fase:j.fase===1?1:0,hora:ni(j.hora,0,23),relogio:!!j.relogio,jog:ni(j.jog,1,6),ord:Array.isArray(j.ord)&&j.ord.length?j.ord.slice(0,6).map(x=>limpaNome(x)):null,pri:ni(j.pri,0,5),mc:!!j.mc,pc:Array.isArray(j.pc)?j.pc.slice(0,6).map(x=>ni(x,1,6)):null}:null;
   const chaveF=jogo?jogo.rodada*2+jogo.fase:null;
   if(chaveF!==null&&net.lastF!=null&&chaveF>net.lastF&&net.got&&s.som!==false)tocaFase();
   const dia=jogo&&jogo.relogio?horaDia(jogo.hora):null;
