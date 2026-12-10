@@ -291,22 +291,18 @@ body.treme{animation:tremer .5s linear}
         <h3>Jogadores</h3>
         <div class="seg" id="segJogSetup" role="group" aria-label="Número de jogadores"></div>
       </div>
-      <div class="card" id="persSetup" style="min-height:0" hidden>
-        <h3>Personagens</h3>
-        <label class="check"><input type="checkbox" id="multiChar"> Jogar com 6 personagens (cada jogador pode ter mais de um)</label>
-        <div id="pcList"></div>
-        <p class="note" id="pcTot"></p>
-      </div>
       <div class="card" id="entSetup" style="min-height:0" hidden>
         <h3>Entradas de zumbis</h3>
         <p class="note">Com menos de 6 jogadores, use esta quantidade no lugar da impressa na carta.</p>
         <table class="t" id="tabEntSetup"></table>
       </div>
-      <div class="card">
-        <h3>Primeiro jogador</h3>
+      <div class="card" id="ordSetupCard">
+        <h3 id="ordSetupTit">Primeiro jogador</h3>
         <label class="check"><input type="checkbox" id="usaOrd"> Acompanhar quem é o primeiro jogador</label>
+        <label class="check" id="mcLabel" hidden><input type="checkbox" id="multiChar"> Jogar com 6 personagens (cada jogador pode ter mais de um)</label>
         <div id="ordSetup" hidden></div>
-        <p class="note">Opcional. O token de primeiro jogador passa para o próximo a cada rodada, como no jogo.</p>
+        <p class="note" id="pcTot" hidden></p>
+        <p class="note" id="ordNota">Opcional. O token de primeiro jogador passa para o próximo a cada rodada, como no jogo.</p>
       </div>
       <p class="resumo" id="setupResumo"></p>
       <button class="btn" id="comecar">Começar partida</button>
@@ -1200,9 +1196,11 @@ const guardar=()=>store.set("zb_jogo",jogo);
 function pushHist(){hist.push(snap());if(hist.length>40)hist.shift()}
 let ordNomes=[];try{ordNomes=JSON.parse(localStorage.getItem("zb_ordn")||"[]")}catch(e){}
 function renderOrdSetup(){
+  const mc=mcAtivo();
+  if(mc){$("usaOrd").checked=true;if(!Array.isArray(pcs)||pcs.length!==nJog){const b=Math.floor(6/nJog),r=6%nJog;pcs=Array.from({length:nJog},(_,i)=>b+(i<r?1:0));pcSalva()}}
   const on=$("usaOrd").checked;$("ordSetup").hidden=!on;
   if(!on)return;
-  $("ordSetup").innerHTML=Array.from({length:nJog},(_,i)=>`<input type="text" data-i="${i}" value="${esc(ordNomes[i]||"")}" placeholder="Jogador ${i+1}" maxlength="20" aria-label="Nome do jogador ${i+1}" style="margin-bottom:6px">`).join("")+'<p class="note">Escreva os nomes na ordem em que estão sentados à mesa. O primeiro da lista começa com o token.</p>';
+  $("ordSetup").innerHTML=Array.from({length:nJog},(_,i)=>`<div class="pcrow"><input type="text" data-i="${i}" value="${esc(ordNomes[i]||"")}" placeholder="Jogador ${i+1}" maxlength="20" aria-label="Nome do jogador ${i+1}" style="margin-bottom:0;flex:1;min-width:0">`+(mc?`<span class="pcctl"><button class="btn alt small" data-i="${i}" data-d="-1" aria-label="Menos um personagem">−</button><b class="n">${pcs[i]}</b><button class="btn alt small" data-i="${i}" data-d="1" aria-label="Mais um personagem">+</button></span>`:"")+`</div>`).join("")+'<p class="note">Escreva os nomes na ordem em que estão sentados à mesa. O primeiro da lista começa com o token.</p>';
 }
 $("usaOrd").onchange=renderOrdSetup;
 $("ordSetup").oninput=e=>{const i=e.target.dataset.i;if(i===undefined)return;ordNomes[+i]=e.target.value;try{localStorage.setItem("zb_ordn",JSON.stringify(ordNomes))}catch(x){}};
@@ -1312,19 +1310,21 @@ function aplicaBaralhos(){
 /* ---------- personagens por jogador (total sempre 6) ---------- */
 function renderPers(){
   try{renderResumo()}catch(e){}
-  $("persSetup").hidden=nJog>=6;
-  if(nJog>=6){bloq($("comecar"),false);return}
+  const menos=nJog<6;
+  $("mcLabel").hidden=!menos;
+  $("ordSetupTit").textContent=menos?"Jogadores e personagens":"Primeiro jogador";
+  if(!menos){$("pcTot").hidden=true;$("usaOrd").disabled=false;renderOrdSetup();bloq($("comecar"),false);return}
   $("multiChar").checked=multiChar;
-  $("pcList").hidden=!multiChar;$("pcTot").hidden=!multiChar;
+  $("usaOrd").disabled=multiChar;
+  renderOrdSetup();
+  $("pcTot").hidden=!multiChar;
   if(!multiChar){bloq($("comecar"),false);return}
-  if(!Array.isArray(pcs)||pcs.length!==nJog){const b=Math.floor(6/nJog),r=6%nJog;pcs=Array.from({length:nJog},(_,i)=>b+(i<r?1:0));pcSalva()}
-  $("pcList").innerHTML=pcs.map((c,i)=>`<div class="pcrow"><span>${esc((ordNomes[i]||"").trim()||"Jogador "+(i+1))}</span><span class="pcctl"><button class="btn alt small" data-i="${i}" data-d="-1" aria-label="Menos um personagem">−</button><b class="n">${c}</b><button class="btn alt small" data-i="${i}" data-d="1" aria-label="Mais um personagem">+</button></span></div>`).join("");
   const t=pcSoma();
   $("pcTot").textContent=t===6?"Total: 6 de 6 personagens.":`Total: ${t} de 6 personagens. A soma precisa ser 6 para começar.`;
   bloq($("comecar"),t!==6);
 }
 $("multiChar").onchange=()=>{multiChar=$("multiChar").checked;pcSalva();renderPers();desenharTabelas()};
-$("pcList").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;pcs[i]=Math.max(1,Math.min(6,pcs[i]+ +b.dataset.d));pcSalva();renderPers()};
+$("ordSetup").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;pcs[i]=Math.max(1,Math.min(6,pcs[i]+ +b.dataset.d));pcSalva();renderPers()});
 renderSetupConf();infoEsp();
 const dialSetup=makeDial($("dialSetup"),h=>{setupHora=h;renderHome()});
 const dialJogo=makeDial($("dialJogo"),h=>mudaHora(h));
