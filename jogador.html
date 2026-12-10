@@ -189,7 +189,7 @@ html[data-net="conv"] .dial{pointer-events:none}
       <button class="btn alt small" id="somBtn" aria-pressed="false">Ativar som</button>
       <label class="check so-host"><input type="checkbox" id="somJog" checked> Tocar também nos celulares dos jogadores</label>
       <p class="note">Toque uma vez para liberar o som neste celular. Toca ao abrir porta, trocar de fase, pegar objetivo e quando vira dia ou noite.</p>
-      <p class="note">Créditos dos sons (Freesound): "shot and reload" de deathnsorrow (CC0); "flipCard" de Splashdust (CC0); "Rooster, Crowing, A" de InspectorJ (CC BY 4.0, cortado e com ruído reduzido); música "Building Tension 2" de AndreyPsyche (CC BY 4.0, cortada para repetir); coruja de gerent; "opening Padlock" de NachtmahrTV (CC0); "jp_tinypadlock01" de JPolito (CC0).</p>
+      <p class="note">Créditos dos sons (Freesound): "shot and reload" de deathnsorrow (CC0); "flipCard" de Splashdust (CC0); "Rooster, Crowing, A" de InspectorJ (CC BY 4.0, cortado e com ruído reduzido); coruja de gerent; "opening Padlock" de NachtmahrTV (CC0); "jp_tinypadlock01" de JPolito (CC0).</p>
     </div>
     <div class="card no-conv" id="musCard" style="min-height:0">
       <h3>Música</h3>
@@ -198,6 +198,7 @@ html[data-net="conv"] .dial{pointer-events:none}
       </div>
       <label class="check" style="gap:12px"><span>Volume</span><input type="range" id="musVol" min="0" max="100" value="35" style="flex:1;width:auto;height:auto" aria-label="Volume da música"></label>
       <p class="note" id="musNota"></p>
+      <p class="note" id="musCred"></p>
     </div>
     <div class="card so-conv" id="esperaCard" hidden><h3>Aguardando o mestre</h3><p class="quote">A partida ainda não começou. Quando o mestre iniciar, a rodada aparece aqui.</p></div>
     <div id="inicioSetup" class="no-conv">
@@ -509,46 +510,63 @@ let somJog=true;try{somJog=localStorage.getItem("zb_somj")!=="0"}catch(e){}
 $("somJog").checked=somJog;
 $("somJog").onchange=()=>{somJog=$("somJog").checked;try{localStorage.setItem("zb_somj",somJog?"1":"0")}catch(e){}if(typeof publica==="function")publica()};
 /* ---------- musica ---------- */
-const MUS_TENSA="";
-const MUS_ACAO="";
+const MUS_T=[];
+const MUS_A=[];
 let musModo="off",musVol=0.35;
 try{musModo=localStorage.getItem("zb_musm")||"off";const v=parseFloat(localStorage.getItem("zb_musv"));if(v>=0&&v<=1)musVol=v}catch(e){}
 if(!["off","auto","tensa","acao"].includes(musModo))musModo="off";
-const musSrc={t:MUS_TENSA,a:MUS_ACAO};
-const musBuf={},musNo={};let musMaster=null;
-const musTem=k=>!!musSrc[k]&&musSrc[k].length>40;
+const musPool={t:MUS_T,a:MUS_A};
+const musTem=k=>musPool[k].length>0;
 const musConv=()=>(typeof net!=="undefined"&&net.role==="conv")||(typeof JOGADOR!=="undefined"&&JOGADOR);
-function musCarrega(k){
-  if(musBuf[k])return Promise.resolve(musBuf[k]);
-  if(!musTem(k))return Promise.resolve(null);
-  const a=acx();if(!a)return Promise.resolve(null);
-  return fetch(musSrc[k]).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>a.decodeAudioData(b,ok,no))).then(buf=>(musBuf[k]=buf)).catch(()=>null);
+let musMaster=null,musCur=null,musTk=0,musTimer=null,musPend=null,musNome="";
+const musBag={t:[],a:[]},musUlt={t:-1,a:-1};
+function musSorteia(k){
+  const n=musPool[k].length;if(!n)return -1;
+  if(!musBag[k].length){
+    const b=Array.from({length:n},(_,i)=>i);
+    for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}
+    if(n>1&&b[b.length-1]===musUlt[k]){const x=b[0];b[0]=b[b.length-1];b[b.length-1]=x}
+    musBag[k]=b;
+  }
+  const i=musBag[k].pop();musUlt[k]=i;return i;
+}
+function musDecode(src){
+  const a=acx();
+  return fetch(src).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>a.decodeAudioData(b,ok,no)));
+}
+function musSai(c,seg){
+  if(!c||!ac)return;
+  const t=ac.currentTime;c.g.gain.cancelScheduledValues(t);c.g.gain.setTargetAtTime(0,t,seg/3);
+  setTimeout(()=>{try{c.s.stop()}catch(e){}},seg*1000+600);
 }
 function musAlvo(){
   if(musModo==="off")return null;
   let k=musModo==="tensa"?"t":musModo==="acao"?"a":(typeof jogo!=="undefined"&&jogo&&jogo.fase===1?"a":"t");
-  if(!musTem(k))k=musTem("t")?"t":null;
+  if(!musTem(k))k=musTem("t")?"t":musTem("a")?"a":null;
   return k;
+}
+async function musInicia(k,fade){
+  const tk=++musTk;clearTimeout(musTimer);musPend=k;
+  const i=musSorteia(k);if(i<0){musPend=null;return}
+  let buf;try{buf=await musDecode(musPool[k][i][3])}catch(e){if(tk===musTk)musPend=null;return}
+  if(tk!==musTk)return;
+  musPend=null;
+  const a=acx(),s=a.createBufferSource(),g=a.createGain();
+  s.buffer=buf;g.gain.value=0;s.connect(g);g.connect(musMaster);s.start();
+  g.gain.setTargetAtTime(1,a.currentTime,fade/3);
+  const velho=musCur;musCur={k,i,s,g};musSai(velho,fade);
+  musNome=musPool[k][i][0];desenhaMus();
+  musTimer=setTimeout(()=>{if(tk===musTk&&musModo!=="off")musInicia(musAlvo()||k,4)},Math.max(1000,(buf.duration-4.5)*1000));
 }
 async function musAplica(){
   if(musConv())return;
   if(musModo==="off"&&!musMaster)return;
   const a=acx();if(!a)return;
-  const alvo=musAlvo();
   if(!musMaster){musMaster=a.createGain();musMaster.gain.value=musVol;musMaster.connect(a.destination)}
-  const t=a.currentTime;
-  for(const k of ["t","a"]){
-    const n=musNo[k];
-    if(k!==alvo&&n){n.g.gain.cancelScheduledValues(t);n.g.gain.setTargetAtTime(0,t,0.5);const s=n.s;delete musNo[k];setTimeout(()=>{try{s.stop()}catch(e){}},2500)}
-  }
-  if(alvo&&!musNo[alvo]){
-    const buf=await musCarrega(alvo);if(!buf)return;
-    if(musAlvo()!==alvo||musNo[alvo])return;
-    const s=a.createBufferSource(),g=a.createGain();
-    s.buffer=buf;s.loop=true;g.gain.value=0;s.connect(g);g.connect(musMaster);s.start();
-    g.gain.setTargetAtTime(1,a.currentTime,0.6);
-    musNo[alvo]={s,g};
-  }
+  const alvo=musAlvo();
+  if(!alvo){++musTk;clearTimeout(musTimer);musPend=null;musSai(musCur,2);musCur=null;musNome="";desenhaMus();return}
+  if(musPend===alvo||(musCur&&musCur.k===alvo))return;
+  musInicia(alvo,3);
 }
 function duck(){
   if(!musMaster||!ac)return;
@@ -564,7 +582,9 @@ function desenhaMus(){
     if(m==="acao")b.setAttribute("aria-disabled",musTem("a")?"false":"true");
   });
   $("musVol").value=Math.round(musVol*100);
-  $("musNota").textContent=musTem("a")?"Automática: tensa na fase dos sobreviventes, ação na fase dos zumbis.":"Falta o arquivo da música de ação. Por enquanto a automática usa só a tensa.";
+  $("musNota").textContent=`Tensa: ${MUS_T.length} faixa(s) · Ação: ${MUS_A.length} faixa(s). As faixas de cada tema tocam embaralhadas.`+(musTem("a")?"":" Sem trilha de ação, a automática usa só a tensa.")+(musNome?` Tocando: ${musNome}.`:"");
+  const todas=MUS_T.concat(MUS_A);
+  $("musCred").textContent=todas.length?"Músicas (Freesound): "+todas.map(x=>`"${x[0]}" de ${x[1]} (${x[2]})`).join("; ")+".":"";
 }
 $("musSeg").onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
