@@ -218,6 +218,9 @@ nav button[data-tab=sorteio]{white-space:normal;line-height:1.1}
 @keyframes tremer{0%,100%{transform:translate(0,0)}15%{transform:translate(-7px,3px)}30%{transform:translate(6px,-4px)}45%{transform:translate(-5px,-2px)}60%{transform:translate(4px,4px)}75%{transform:translate(-3px,2px)}}
 body.treme{animation:tremer .5s linear}
 @media (prefers-reduced-motion:reduce){body.treme{animation:none}}
+#homeRow,#jogBtns{align-items:stretch}
+#homeRow .btn,#jogBtns .btn{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+.btn small{display:block;font-family:var(--body,inherit);font-size:12px;font-weight:400;letter-spacing:0;text-transform:none;opacity:.8;margin-top:5px;line-height:1.25}
 </style>
 </head>
 <body>
@@ -339,11 +342,11 @@ body.treme{animation:tremer .5s linear}
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a8 8 0 0 0-8 8c0 3 1.5 4.5 3 5.5V20h10v-3.5c1.5-1 3-2.5 3-5.5a8 8 0 0 0-8-8z"/><circle cx="9" cy="11" r="1.5"/><circle cx="15" cy="11" r="1.5"/></svg><div><b>Visão dos zumbis</b><span>Alcance 0</span></div></li>
         </ul>
       </div>
-      <div class="card no-conv" id="homeCard" aria-live="polite"><h3>Pronto para jogar</h3><p class="quote">Toque em “Abrir porta” ou “Pegar objetivo”. A carta aparece aqui.</p></div>
+      <div class="card no-conv" id="homeCard" aria-live="polite"><h3>Cartas da partida</h3><p class="quote">A carta sorteada aparece aqui.</p></div>
       <button id="homeAtivar" hidden></button>
       <div class="so-conv" id="pubCard" hidden aria-live="polite" style="display:flex;flex-direction:column;gap:16px"></div>
-      <div class="row so-conv" id="jogBtns" hidden><button class="btn" id="jogPorta">Abrir porta</button><button class="btn" id="jogObj">Pegar objetivo</button></div>
-      <div class="row no-conv" id="homeRow"><button class="btn" id="homePorta">Abrir porta</button><button class="btn" id="homeObj">Pegar objetivo</button></div>
+      <div class="row so-conv" id="jogBtns" hidden><button class="btn" id="jogPorta">Abrir porta<small>sorteia a porta (d20)</small></button><button class="btn" id="jogObj">Pegar objetivo<small>próxima carta do baralho</small></button></div>
+      <div class="row no-conv" id="homeRow"><button class="btn" id="homePorta">Abrir porta<small>sorteia a porta (d20)</small></button><button class="btn" id="homeObj">Pegar objetivo<small>próxima carta do baralho</small></button></div>
       <p class="note" id="homeAtivo"></p>
       <div class="card" id="relCard">
         <h3>Relógio</h3>
@@ -1356,7 +1359,7 @@ $("fimJogo").onclick=()=>{
   jogo=null;hist=[];aviso="";guardar();net.pub=null;ultimaCarta=null;
   nJog=6;store.set("zb_njog2",6);
   ativo=null;store.set("zb_ativo",null);
-  $("homeCard").innerHTML='<h3>Pronto para jogar</h3><p class="quote">Toque em “Abrir porta” ou “Pegar objetivo”. A carta aparece aqui.</p>';
+  $("homeCard").innerHTML='<h3>Cartas da partida</h3><p class="quote">A carta sorteada aparece aqui.</p>';
   $("homeAtivar").hidden=true;
   desenharAtivo();renderHome();
 };
