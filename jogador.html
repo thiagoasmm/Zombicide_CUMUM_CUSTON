@@ -1105,7 +1105,7 @@ function renderOrd(){
 function terminouVez(){
   if(!jogo||!Array.isArray(jogo.ord)||!jogo.ord.length||jogo.fase!==0)return;
   const n=jogo.ord.length,p=(((jogo.pri||0)%n)+n)%n,v=jogo.vez==null?p:((jogo.vez%n)+n)%n;
-  if(((v-p+n)%n)===n-1){$("okFase").onclick();return}
+  if(((v-p+n)%n)===n-1){$("okFase").onclick();setTimeout(()=>{try{$("faseGo").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}},80);return}
   pushHist();jogo.vez=(v+1)%n;guardar();renderHome();
 }
 $("ordLista").onclick=e=>{
@@ -1232,6 +1232,7 @@ $("comecar").onclick=()=>{
   escolhidos=[];mostrarEsp();aplicaBaralhos();
   tocaInicio();
   hist=[];aviso="";guardar();renderHome();
+  setTimeout(()=>{try{window.scrollTo({top:0,behavior:"smooth"})}catch(e){window.scrollTo(0,0)}},60);
 };
 $("okFase").addEventListener("click",()=>{try{window.scrollTo({top:0,behavior:"smooth"});document.scrollingElement&&document.scrollingElement.scrollTo({top:0,behavior:"smooth"})}catch(e){window.scrollTo(0,0)}});
 $("okFase").onclick=()=>{
