@@ -287,6 +287,7 @@ body.treme{animation:tremer .5s linear}
     </div>
     <div class="card so-conv" id="esperaCard" hidden><h3>Aguardando o mestre</h3><p class="quote">A partida ainda não começou. Quando o mestre iniciar, a rodada aparece aqui.</p></div>
     <div id="inicioSetup" class="no-conv">
+      <div class="card" id="repCard" hidden><h3>Revanche</h3><p class="note" id="repTxt"></p><button class="btn" id="repetir">Nova partida com os mesmos jogadores</button></div>
       <div class="card">
         <h3>Jogadores</h3>
         <div class="seg" id="segJogSetup" role="group" aria-label="Número de jogadores"></div>
@@ -1400,7 +1401,7 @@ $("comecar").onclick=()=>{
   if($("usaOrd").checked){jogo.ord=Array.from({length:nJog},(_,i)=>(ordNomes[i]||"").replace(/[<>]/g,"").trim().slice(0,20)||"Jogador "+(i+1));jogo.pri=0;jogo.vez=0}
   escolhidos=[];mostrarEsp();aplicaBaralhos();
   tocaAbertura();
-  hist=[];aviso="";guardar();renderHome();
+  hist=[];aviso="";guardar();renderHome();try{renderRepetir()}catch(e){}
   setTimeout(()=>{try{window.scrollTo({top:0,behavior:"smooth"})}catch(e){window.scrollTo(0,0)}},60);
 };
 $("okFase").addEventListener("click",()=>{try{window.scrollTo({top:0,behavior:"smooth"});document.scrollingElement&&document.scrollingElement.scrollTo({top:0,behavior:"smooth"})}catch(e){window.scrollTo(0,0)}});
@@ -1472,13 +1473,31 @@ $("fimJogo").onclick=()=>{
   }
   clearTimeout(fimArm);fimArm=null;$("fimJogo").textContent=fimLabel();
   efeitoFim();
+  try{store.set("zb_ult",{n:nJog,ord:jogo.ord||null,mc:!!jogo.mc,pc:jogo.pc||null})}catch(e){}
   jogo=null;hist=[];aviso="";guardar();net.pub=null;ultimaCarta=null;
   nJog=6;store.set("zb_njog2",6);
   ativo=null;store.set("zb_ativo",null);
   $("homeCard").innerHTML='<h3>Cartas da partida</h3><p class="quote">A carta sorteada aparece aqui.</p>';
   $("homeAtivar").hidden=true;
-  desenharAtivo();renderHome();
+  desenharAtivo();renderHome();renderRepetir();
 };
+function renderRepetir(){
+  const u=store.get("zb_ult",null),c=$("repCard");
+  if(!u||!u.n||jogo){c.hidden=true;return}
+  c.hidden=false;
+  const nomes=u.ord?": "+u.ord.map(esc).join(", "):"";
+  $("repTxt").innerHTML=`Última partida: ${u.n} ${u.n===1?"jogador":"jogadores"}${nomes}${u.mc?" · 6 personagens":""}.`;
+}
+$("repetir").onclick=()=>{
+  const u=store.get("zb_ult",null);if(!u)return;
+  nJog=Math.min(6,Math.max(1,Math.floor(+u.n)||6));store.set("zb_njog2",nJog);
+  if(u.ord){ordNomes=u.ord.slice();try{localStorage.setItem("zb_ordn",JSON.stringify(ordNomes))}catch(e){}}
+  $("usaOrd").checked=!!u.ord;
+  multiChar=!!u.mc&&nJog<6;if(multiChar&&Array.isArray(u.pc))pcs=u.pc.slice();pcSalva();
+  desenharTabelas();renderSetupConf();renderPers();
+  $("comecar").onclick();
+};
+renderRepetir();
 
 /* ---------- sala em grupo (celulares ligados direto, sem servidor) ---------- */
 const NET_KEY="zb_net";
