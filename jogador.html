@@ -207,6 +207,9 @@ nav button[data-tab=sorteio]{white-space:normal;line-height:1.1}
 .pcctl{display:flex;align-items:center;gap:12px}
 .pcctl .btn{width:44px;min-height:40px;padding:0}
 .pcctl .n{min-width:20px;text-align:center;font-size:20px}
+.ord li.vez{background:rgba(228,184,43,.16);outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
+.ord li[data-q]{cursor:pointer}
+.ord li.vez .tok{background:var(--accent);color:#14120e}
 </style>
 </head>
 <body>
@@ -1084,16 +1087,23 @@ function renderOrd(){
     return;
   }
   const n=o.length,p=(((jogo.pri||0)%n)+n)%n;
-  $("ordNome").textContent=o[p]?" · "+o[p]:"";
+  const v=jogo.vez==null?p:((jogo.vez%n)+n)%n;
+  $("ordNome").textContent=o[p]?" · ★ "+o[p]+(o[v]?"  ▶ "+o[v]:""):"";
   if(ordEd&&!conv){
     $("ordLista").innerHTML=o.map((x,i)=>`<input type="text" data-i="${i}" value="${esc(x)}" maxlength="20" aria-label="Nome do jogador ${i+1}" style="margin-bottom:6px">`).join("");
     $("ordBtns").innerHTML='<button class="btn small" data-a="ok">Salvar nomes</button>';
     return;
   }
   const seq=o.map((_,k)=>{const q=(p+k)%n,c=jogo.pc&&jogo.pc[q];return o[q]+(c?` · ${c} ${c===1?"personagem":"personagens"}`:"")});
-  $("ordLista").innerHTML='<ol class="ord">'+seq.map((x,k)=>`<li class="${k?"":"pri"}"><span class="tok">${k?k+1:"★"}</span>${esc(x)}</li>`).join("")+'</ol><p class="note">★ é o token de primeiro jogador. Ele passa para o próximo ao fechar a rodada.</p>';
+  $("ordLista").innerHTML='<ol class="ord">'+seq.map((x,k)=>{const q=(p+k)%n;return `<li class="${k?"":"pri"}${q===v?" vez":""}" data-q="${q}"><span class="tok">${k?k+1:"★"}</span>${esc(x)}${q===v?" ▶":""}</li>`}).join("")+'</ol><p class="note">★ é o token de primeiro jogador e passa para o próximo ao fechar a rodada. ▶ é a vez de jogar.'+(conv?"":" Toque num nome para marcar a vez.")+'</p>';
   $("ordBtns").innerHTML='<button class="btn alt small" data-a="pass">Passar token</button><button class="btn alt small" data-a="ed">Editar nomes</button><button class="btn alt small" data-a="off">Desativar</button>';
 }
+$("ordLista").onclick=e=>{
+  const li=e.target.closest("li[data-q]");if(!li||!jogo||!Array.isArray(jogo.ord))return;
+  if((typeof net!=="undefined"&&net.role==="conv")||(typeof JOGADOR!=="undefined"&&JOGADOR))return;
+  const q=+li.dataset.q;if(jogo.vez===q)return;
+  pushHist();jogo.vez=q;guardar();renderHome();
+};
 $("ordBtns").onclick=e=>{
   const b=e.target.closest("button");if(!b||!jogo)return;
   const a=b.dataset.a;
@@ -1104,10 +1114,10 @@ $("ordBtns").onclick=e=>{
     ordEd=false;
   }else if(a==="on"){
     pushHist();
-    jogo.ord=Array.from({length:jogo.jog||nJog},(_,i)=>"Jogador "+(i+1));jogo.pri=0;
+    jogo.ord=Array.from({length:jogo.jog||nJog},(_,i)=>"Jogador "+(i+1));jogo.pri=0;jogo.vez=0;
   }else if(a==="pass"){
     if(!Array.isArray(jogo.ord)||!jogo.ord.length)return;
-    pushHist();jogo.pri=((jogo.pri||0)+1)%jogo.ord.length;
+    pushHist();jogo.pri=((jogo.pri||0)+1)%jogo.ord.length;jogo.vez=jogo.pri;
   }else if(a==="off"){
     pushHist();jogo.ord=null;jogo.pri=0;ordEd=false;
   }else return;
@@ -1207,7 +1217,7 @@ $("comecar").onclick=()=>{
   if(mcAtivo()&&pcSoma()!==6){tocaErro();return}
   jogo={rodada:1,fase:0,hora:usaRel?setupHora:7,relogio:usaRel,jog:nJog};
   if(mcAtivo()){jogo.mc=true;jogo.pc=pcs.slice()}
-  if($("usaOrd").checked){jogo.ord=Array.from({length:nJog},(_,i)=>(ordNomes[i]||"").replace(/[<>]/g,"").trim().slice(0,20)||"Jogador "+(i+1));jogo.pri=0}
+  if($("usaOrd").checked){jogo.ord=Array.from({length:nJog},(_,i)=>(ordNomes[i]||"").replace(/[<>]/g,"").trim().slice(0,20)||"Jogador "+(i+1));jogo.pri=0;jogo.vez=0}
   escolhidos=[];mostrarEsp();aplicaBaralhos();
   tocaInicio();
   hist=[];aviso="";guardar();renderHome();
@@ -1219,7 +1229,7 @@ $("okFase").onclick=()=>{
   if(jogo.fase===0){jogo.fase=1}
   else{
     jogo.fase=0;jogo.rodada++;
-    if(Array.isArray(jogo.ord)&&jogo.ord.length)jogo.pri=((jogo.pri||0)+1)%jogo.ord.length;
+    if(Array.isArray(jogo.ord)&&jogo.ord.length){jogo.pri=((jogo.pri||0)+1)%jogo.ord.length;jogo.vez=jogo.pri}
     if(jogo.relogio){
       const antes=horaDia(jogo.hora);
       jogo.hora=(jogo.hora+1)%24;
@@ -1424,7 +1434,7 @@ function aplicaEstado(s){
   if(!s||typeof s!=="object")return;
   const antigo=ativo;
   const j=s.jogo;
-  jogo=j&&typeof j==="object"?{rodada:ni(j.rodada,1,999),fase:j.fase===1?1:0,hora:ni(j.hora,0,23),relogio:!!j.relogio,jog:ni(j.jog,1,6),ord:Array.isArray(j.ord)&&j.ord.length?j.ord.slice(0,6).map(x=>limpaNome(x)):null,pri:ni(j.pri,0,5),mc:!!j.mc,pc:Array.isArray(j.pc)?j.pc.slice(0,6).map(x=>ni(x,1,6)):null}:null;
+  jogo=j&&typeof j==="object"?{rodada:ni(j.rodada,1,999),fase:j.fase===1?1:0,hora:ni(j.hora,0,23),relogio:!!j.relogio,jog:ni(j.jog,1,6),ord:Array.isArray(j.ord)&&j.ord.length?j.ord.slice(0,6).map(x=>limpaNome(x)):null,pri:ni(j.pri,0,5),vez:j.vez==null?null:ni(j.vez,0,5),mc:!!j.mc,pc:Array.isArray(j.pc)?j.pc.slice(0,6).map(x=>ni(x,1,6)):null}:null;
   const chaveF=jogo?jogo.rodada*2+jogo.fase:null;
   if(chaveF!==null&&net.lastF!=null&&chaveF>net.lastF&&net.got&&s.som!==false)tocaFase();
   const dia=jogo&&jogo.relogio?horaDia(jogo.hora):null;
