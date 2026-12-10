@@ -1473,7 +1473,7 @@ $("fimJogo").onclick=()=>{
   }
   clearTimeout(fimArm);fimArm=null;$("fimJogo").textContent=fimLabel();
   efeitoFim();
-  try{store.set("zb_ult",{n:nJog,ord:jogo.ord||null,mc:!!jogo.mc,pc:jogo.pc||null})}catch(e){}
+  ultCfg={n:nJog,ord:jogo.ord||null,mc:!!jogo.mc,pc:jogo.pc||null};try{store.set("zb_ult",ultCfg)}catch(e){}
   jogo=null;hist=[];aviso="";guardar();net.pub=null;ultimaCarta=null;
   nJog=6;store.set("zb_njog2",6);
   ativo=null;store.set("zb_ativo",null);
@@ -1481,15 +1481,16 @@ $("fimJogo").onclick=()=>{
   $("homeAtivar").hidden=true;
   desenharAtivo();renderHome();renderRepetir();
 };
+let ultCfg=null;
 function renderRepetir(){
-  const u=store.get("zb_ult",null),c=$("repCard");
+  const u=ultCfg||store.get("zb_ult",null),c=$("repCard");
   if(!u||!u.n||jogo){c.hidden=true;return}
   c.hidden=false;
   const nomes=u.ord?": "+u.ord.map(esc).join(", "):"";
   $("repTxt").innerHTML=`Última partida: ${u.n} ${u.n===1?"jogador":"jogadores"}${nomes}${u.mc?" · 6 personagens":""}.`;
 }
 $("repetir").onclick=()=>{
-  const u=store.get("zb_ult",null);if(!u)return;
+  const u=ultCfg||store.get("zb_ult",null);if(!u)return;
   nJog=Math.min(6,Math.max(1,Math.floor(+u.n)||6));store.set("zb_njog2",nJog);
   if(u.ord){ordNomes=u.ord.slice();try{localStorage.setItem("zb_ordn",JSON.stringify(ordNomes))}catch(e){}}
   $("usaOrd").checked=!!u.ord;
