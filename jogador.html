@@ -462,6 +462,15 @@ nav button[data-tab=sorteio]{white-space:normal;line-height:1.1}
   </section>
 </main>
 
+<div class="modal no-conv" id="zumModal" hidden role="dialog" aria-modal="true" aria-labelledby="zumTit">
+  <div class="box">
+    <div class="tag">Fase dos zumbis</div>
+    <h3 id="zumTit">Aguardando os zumbis</h3>
+    <p style="margin:0">Mova e ataque com todos os zumbis. Quando terminarem, toque em OK para fechar a rodada.</p>
+    <button class="btn" id="zumOk">OK · zumbis terminaram</button>
+    <div class="row"><button class="btn alt small" id="zumVolta">↶ Voltar</button><button class="btn alt small" id="zumFecha">Ver a tela</button></div>
+  </div>
+</div>
 <div class="modal" id="ativoModal" hidden role="dialog" aria-modal="true" aria-labelledby="amTitulo">
   <div class="box">
     <div class="tag">Evento ativo</div>
@@ -1164,6 +1173,8 @@ const dialSetup=makeDial($("dialSetup"),h=>{setupHora=h;renderHome()});
 const dialJogo=makeDial($("dialJogo"),h=>mudaHora(h));
 function renderHome(){
   const on=!!jogo,cv=net.role==="conv"||JOGADOR;
+  if(!on||jogo.fase===0)zumFechado=false;
+  $("zumModal").hidden=!(on&&jogo.fase===1&&!zumFechado);
   $("inicioSetup").hidden=on||cv;$("inicioJogo").hidden=!on;$("esperaCard").hidden=!(cv&&!on);
   const jaJog=$("p-inicio").classList.contains("jogando");
   $("p-inicio").classList.toggle("jogando",on);
@@ -1235,6 +1246,13 @@ $("comecar").onclick=()=>{
   setTimeout(()=>{try{window.scrollTo({top:0,behavior:"smooth"})}catch(e){window.scrollTo(0,0)}},60);
 };
 $("okFase").addEventListener("click",()=>{try{window.scrollTo({top:0,behavior:"smooth"});document.scrollingElement&&document.scrollingElement.scrollTo({top:0,behavior:"smooth"})}catch(e){window.scrollTo(0,0)}});
+let zumFechado=false;
+$("zumOk").onclick=()=>{
+  $("okFase").onclick();
+  setTimeout(()=>{try{window.scrollTo({top:0,behavior:"smooth"})}catch(e){window.scrollTo(0,0)}},60);
+};
+$("zumVolta").onclick=()=>$("voltarFase").onclick();
+$("zumFecha").onclick=()=>{zumFechado=true;$("zumModal").hidden=true};
 $("okFase").onclick=()=>{
   if(!jogo)return;
   pushHist();aviso="";
