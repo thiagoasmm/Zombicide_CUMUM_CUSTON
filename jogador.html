@@ -156,6 +156,10 @@ html[data-net="conv"] .dial{pointer-events:none}
 .fold>h3[aria-expanded="true"]::after{transform:rotate(90deg)}
 .fold-body{display:flex;flex-direction:column;gap:10px}
 .fold-body[hidden]{display:none}
+.mus-pill{align-self:flex-start;padding:4px 12px;border-radius:999px;border:1px solid;font-family:var(--display);text-transform:uppercase;letter-spacing:.06em;font-size:15px}
+.mus-pill.t{color:#8fb8ff;border-color:#8fb8ff;background:rgba(143,184,255,.1)}
+.mus-pill.a{color:#ff7a59;border-color:#ff7a59;background:rgba(255,122,89,.1)}
+.mus-pill[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -197,8 +201,9 @@ html[data-net="conv"] .dial{pointer-events:none}
         <button data-m="off" aria-pressed="true">Desligada</button><button data-m="auto" aria-pressed="false">Automática</button><button data-m="tensa" aria-pressed="false">Só tensa</button><button data-m="acao" aria-pressed="false">Só ação</button>
       </div>
       <label class="check" style="gap:12px"><span>Volume</span><input type="range" id="musVol" min="0" max="100" value="35" style="flex:1;width:auto;height:auto" aria-label="Volume da música"></label>
+      <span class="mus-pill" id="musPill2" hidden></span>
       <p class="note" id="musNota"></p>
-      <p class="note" id="musCred"></p>
+      <details><summary class="note" style="cursor:pointer;min-height:36px">Créditos das músicas</summary><p class="note" id="musCred"></p></details>
     </div>
     <div class="card so-conv" id="esperaCard" hidden><h3>Aguardando o mestre</h3><p class="quote">A partida ainda não começou. Quando o mestre iniciar, a rodada aparece aqui.</p></div>
     <div id="inicioSetup" class="no-conv">
@@ -239,6 +244,7 @@ html[data-net="conv"] .dial{pointer-events:none}
       <div class="card fase" id="faseCard">
         <div class="rod"><span class="num" id="rodadaN">1</span><span>rodada</span></div>
         <p class="note" id="homeConf" style="margin:0"></p>
+        <span class="mus-pill" id="musPill" hidden></span>
         <h3 id="faseNome">Fase dos sobreviventes</h3>
         <p class="aviso" id="avisoHome" aria-live="polite"></p>
         <div class="row no-conv"><button class="btn" id="okFase">OK</button><button class="btn alt small" id="voltarFase">↶ Voltar</button></div>
@@ -582,9 +588,14 @@ function desenhaMus(){
     if(m==="acao")b.setAttribute("aria-disabled",musTem("a")?"false":"true");
   });
   $("musVol").value=Math.round(musVol*100);
-  $("musNota").textContent=`Tensa: ${MUS_T.length} faixa(s) · Ação: ${MUS_A.length} faixa(s). As faixas de cada tema tocam embaralhadas.`+(musTem("a")?"":" Sem trilha de ação, a automática usa só a tensa.")+(musNome?` Tocando: ${musNome}.`:"");
+  $("musNota").textContent=`Tensa: ${MUS_T.length} faixa(s) · Ação: ${MUS_A.length} faixa(s). As faixas de cada tema tocam embaralhadas.`+(musTem("a")?"":" Sem trilha de ação, a automática usa só a tensa.")+(musNome&&musCur?` Tocando (${musCur.k==="a"?"ação":"tensão"}): ${musNome}.`:"");
   const todas=MUS_T.concat(MUS_A);
   $("musCred").textContent=todas.length?"Músicas (Freesound): "+todas.map(x=>`"${x[0]}" de ${x[1]} (${x[2]})`).join("; ")+".":"";
+  ["musPill","musPill2"].forEach(id=>{
+    const el=$(id);if(!el)return;
+    if(musCur){el.hidden=false;el.className="mus-pill "+musCur.k;el.textContent=musCur.k==="a"?"♪ Ação":"♪ Tensão"}
+    else el.hidden=true;
+  });
 }
 $("musSeg").onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
