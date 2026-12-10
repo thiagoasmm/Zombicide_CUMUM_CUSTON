@@ -371,16 +371,7 @@ nav button[data-tab=sorteio]{white-space:normal;line-height:1.1}
     <div class="card"><h3>Zumbis</h3><div class="defs" id="tabZumbis"></div></div>
     <div class="card"><h3>Abominações</h3><div class="defs" id="tabAbom"></div></div>
     <div class="card"><h3>Criaturas</h3><div class="defs" id="tabBichos"></div></div>
-  </section>
-
-  <!-- ACOES E HABILIDADES -->
-  <section class="panel" id="p-acoes" role="tabpanel" hidden>
-    <div class="card"><h3>Ações</h3><div class="seg fil" id="filAcoes" role="group" aria-label="Filtrar ações"></div><div class="acc" id="tabAcoes"></div></div>
-    <div class="card"><h3>Habilidades</h3><input id="habQ" type="search" placeholder="Buscar habilidade ou efeito" aria-label="Buscar habilidade" autocomplete="off"><div class="seg fil" id="filHab" role="group" aria-label="Filtrar por edição"></div><p class="note" id="habN"></p><div class="acc" id="tabHab"></div></div>
-  </section>
-
-  <!-- CREDITOS -->
-  <section class="panel" id="p-cred" role="tabpanel" hidden>
+    <div class="card"><h3>Créditos</h3>
     <div class="card" style="min-height:0">
       <h3>Efeitos sonoros</h3>
       <ul class="credlista">
@@ -398,6 +389,13 @@ nav button[data-tab=sorteio]{white-space:normal;line-height:1.1}
       <ul class="credlista" id="musCred"></ul>
     </div>
     <p class="note">Sons e músicas do Freesound, cortados e ajustados para o app. Quem tem CC BY aparece primeiro, porque exige crédito.</p>
+    </div>
+  </section>
+
+  <!-- ACOES E HABILIDADES -->
+  <section class="panel" id="p-acoes" role="tabpanel" hidden>
+    <div class="card"><h3>Ações</h3><div class="seg fil" id="filAcoes" role="group" aria-label="Filtrar ações"></div><div class="acc" id="tabAcoes"></div></div>
+    <div class="card"><h3>Habilidades</h3><input id="habQ" type="search" placeholder="Buscar habilidade ou efeito" aria-label="Buscar habilidade" autocomplete="off"><div class="seg fil" id="filHab" role="group" aria-label="Filtrar por edição"></div><p class="note" id="habN"></p><div class="acc" id="tabHab"></div></div>
   </section>
 
   <!-- PROCURAR (deck neutro) -->
@@ -448,7 +446,6 @@ nav button[data-tab=sorteio]{white-space:normal;line-height:1.1}
   <button role="tab" data-tab="ativo" aria-selected="false" class="no-conv">Ativo</button>
   <button role="tab" data-tab="acoes" aria-selected="false">Ações</button>
   <button role="tab" data-tab="tab" aria-selected="false">Consultas</button>
-  <button role="tab" data-tab="cred" aria-selected="false">Créditos</button>
 </nav>
 
 <script>
