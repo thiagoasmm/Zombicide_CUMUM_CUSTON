@@ -192,6 +192,17 @@ nav button{font-size:11px;letter-spacing:0;padding-left:6px;padding-right:6px;wh
 nav button[data-tab=sorteio]{white-space:normal;line-height:1.1}
 #ordNome{color:var(--accent)}
 #somBox .sw-row .btn{min-height:0}
+#p-inicio.jogando #inicioJogo{display:contents!important}
+#p-inicio.jogando #faseCard{order:1}
+#p-inicio.jogando #ordemCard{order:2}
+#p-inicio.jogando #homeCard,#p-inicio.jogando #homeAtivar,#p-inicio.jogando #pubCard,#p-inicio.jogando #jogBtns,#p-inicio.jogando #homeRow,#p-inicio.jogando #homeAtivo{order:3}
+#p-inicio.jogando #relCard{order:4}
+#p-inicio.jogando #faseGo{order:5}
+#p-inicio.jogando #regrasNoite{order:6}
+#p-inicio.jogando #entJogo{order:7}
+#p-inicio.jogando #somCard{order:8}
+#p-inicio.jogando #grupoCard,#p-inicio.jogando #salaCard,#p-inicio.jogando #esperaCard{order:9}
+#p-inicio.jogando #fimJogo{order:10}
 </style>
 </head>
 <body>
@@ -283,9 +294,12 @@ nav button[data-tab=sorteio]{white-space:normal;line-height:1.1}
     </div>
     <div id="inicioJogo" hidden style="display:flex;flex-direction:column;gap:16px">
       <div class="card fase" id="faseCard">
+        <h3>Partida</h3>
         <div class="rod min-keep"><span class="num" id="rodadaN">1</span><span>rodada</span></div>
         <p class="note" id="homeConf" style="margin:0"></p>
         <span class="mus-pill" id="musPill" hidden></span>
+      </div>
+      <div class="card fase" id="faseGo">
         <h3 id="faseNome">Fase dos sobreviventes</h3>
         <p class="aviso" id="avisoHome" aria-live="polite"></p>
         <div class="row no-conv"><button class="btn" id="okFase">OK</button><button class="btn alt small" id="voltarFase">↶ Voltar</button></div>
@@ -307,7 +321,7 @@ nav button[data-tab=sorteio]{white-space:normal;line-height:1.1}
       <button id="homeAtivar" hidden></button>
       <div class="so-conv" id="pubCard" hidden aria-live="polite" style="display:flex;flex-direction:column;gap:16px"></div>
       <div class="row so-conv" id="jogBtns" hidden><button class="btn" id="jogPorta">Abrir porta</button><button class="btn" id="jogObj">Pegar objetivo</button></div>
-      <div class="row no-conv"><button class="btn" id="homePorta">Abrir porta</button><button class="btn" id="homeObj">Pegar objetivo</button></div>
+      <div class="row no-conv" id="homeRow"><button class="btn" id="homePorta">Abrir porta</button><button class="btn" id="homeObj">Pegar objetivo</button></div>
       <p class="note" id="homeAtivo"></p>
       <div class="card" id="relCard">
         <h3>Relógio</h3>
@@ -627,7 +641,10 @@ function musSorteia(k){
 }
 function musDecode(src){
   const a=acx();
-  return fetch(src).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>a.decodeAudioData(b,ok,no)));
+  /* sem fetch: visualizacoes embutidas (ex.: dentro do Claude) bloqueiam fetch de data: */
+  const bin=atob(src.slice(src.indexOf(",")+1)),u8=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+  return new Promise((ok,no)=>{const r=a.decodeAudioData(u8.buffer,ok,no);if(r&&r.catch)r.catch(no)});
 }
 function musSai(c,seg){
   if(!c||!ac)return;
@@ -643,7 +660,7 @@ function musAlvo(){
 async function musInicia(k,fade){
   const tk=++musTk;clearTimeout(musTimer);musPend=k;
   const i=musSorteia(k);if(i<0){musPend=null;return}
-  let buf;try{buf=await musDecode(musPool[k][i][3])}catch(e){if(tk===musTk)musPend=null;return}
+  let buf;try{buf=await musDecode(musPool[k][i][3])}catch(e){if(tk===musTk)musPend=null;try{$("musNota").textContent="Não consegui tocar a música neste navegador: "+(e&&e.message||e)}catch(x){}return}
   if(tk!==musTk)return;
   musPend=null;
   const a=acx(),s=a.createBufferSource(),g=a.createGain();
@@ -1133,7 +1150,7 @@ function renderHome(){
   $("rodadaN").textContent=jogo.rodada;
   $("homeConf").textContent=`${jogo.jog||nJog} ${(jogo.jog||nJog)===1?"jogador":"jogadores"} · ${net.role==="conv"?net.nTipos:TIPOS.length-conf.off.length} tipos de zumbi especial`;
   $("faseNome").textContent=z?"Fase dos zumbis":"Fase dos sobreviventes";
-  $("faseCard").classList.toggle("zumbis",z);
+  $("faseGo").classList.toggle("zumbis",z);
   $("okFase").textContent=z?"OK · fechar rodada ▶":"OK · zumbis ▶";
   bloq($("voltarFase"),!hist.length);
   $("avisoHome").textContent=aviso;
@@ -1161,6 +1178,7 @@ $("comecar").onclick=()=>{
   tocaInicio();
   hist=[];aviso="";guardar();renderHome();
 };
+$("okFase").addEventListener("click",()=>{try{window.scrollTo({top:0,behavior:"smooth"});document.scrollingElement&&document.scrollingElement.scrollTo({top:0,behavior:"smooth"})}catch(e){window.scrollTo(0,0)}});
 $("okFase").onclick=()=>{
   if(!jogo)return;
   pushHist();aviso="";
